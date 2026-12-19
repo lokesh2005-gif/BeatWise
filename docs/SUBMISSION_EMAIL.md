@@ -1,0 +1,20 @@
+To: fde@agentmail.to
+Subject: Build task submission: Forward Deployed Engineer - <YOUR NAME>
+
+Hi,
+
+Here is my submission for the Forward Deployed Engineer take-home assignment (BeatWise):
+
+- Repository: <GITHUB_REPO_URL>
+- One-command run (fresh clone): `./run.sh` (macOS/Linux) or `run.bat` (Windows), then open `http://localhost:8000/?demo=1`
+- Live link (if deployed): <LIVE_URL_OR_REMOVE_LINE>
+- Walkthrough video (~5 min): <VIDEO_URL>
+
+What was built:
+A BDM-first mobile web app ("Today's Beat") backed by a cleaned SQLite database and FastAPI, featuring prioritized daily beats, 5-second outlet cards, type-specific 5-item checklists, non-blocking GPS check-ins with neighbour confirmation, an offline write queue, and a thin read-only manager view.
+
+What was left out:
+A full multi-page manager dashboard, SSO/OTP authentication, maps/turn-by-turn routing, photo uploads, and ERP/receivables integration (documented in README.md and ASSUMPTIONS.md).
+
+Best regards,
+<YOUR NAME>

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: beatwise
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python scripts/build_db.py && python scripts/seed_demo_visits.py
+    startCommand: uvicorn src.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: BEATWISE_AS_OF
+        value: "2026-08-01"

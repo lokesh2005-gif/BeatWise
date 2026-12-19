@@ -1,0 +1,13 @@
+services:
+  beatwise:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      - BEATWISE_DB=/app/data/processed/app.db
+      - BEATWISE_AS_OF=2026-08-01
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
