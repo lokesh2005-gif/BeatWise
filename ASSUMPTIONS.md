@@ -1,0 +1,14 @@
+# BeatWise Data Cleaning Assumptions
+
+1. **Day-first slash dates (`dd/mm/yyyy`)**: All slash-formatted dates in `outlets.csv` and `visit-log.csv` are parsed day-first because profiling confirmed the first segment reaches 31 while the second never exceeds 12.
+2. **`COD` equals `0` credit days**: Both `"COD"` and `"0"` are stored as `credit_days = 0` with `is_cod = 1` so numeric credit-term calculations work uniformly while preserving cash-on-delivery distinction.
+3. **Blank credit days remain `NULL`**: Missing `Credit Days` (108 outlets) are left as `NULL` rather than imputed to 0 or 30, avoiding false COD or credit-limit assumptions.
+4. **Billing truth over `recorded_status`**: `recorded_status` is preserved as-is for auditability, while operational activity (`billing_state`) is derived strictly from `billing-monthly.csv` because 106 non-Active outlets billed in `2026-07` and 168 `Active` outlets never billed.
+5. **No GPS coordinate imputation**: The 108 outlets missing `Latitude`/`Longitude` are flagged `has_gps = 0` with `NULL` coordinates rather than imputed to town centroids, preventing false GPS check-in matches later.
+6. **GPS outlier threshold of `20 km` from town median**: Coordinates outside Tamil Nadu (`lat` 8.0–13.6, `lon` 76.2–80.4) or >20 km from their town's median coordinate are flagged (`0` outliers found; max observed distance is `7.94 km`).
+7. **Duplicates flagged in `outlet_neighbours`, never merged**: Potential duplicates (20 exact-coordinate pairs, 1 additional pair <=50m, 86 same-name+town pairs) are recorded in `outlet_neighbours` without deleting or merging rows because 10 of 21 `OA0800+` outlets have billing rows and 20 have visits.
+8. **Zero-billing rows (`Units=0, Value=0`) retained with `billed = 0`**: All 41 zero-value billing rows are kept in `billing` for row conservation, marked `billed = 0` so they do not count as active billing months.
+9. **Definition of "last month" (`AS_OF_MONTH`)**: `AS_OF_MONTH` defaults to the latest month in billing (`2026-07`); `last_month_*` refers to `AS_OF_MONTH` and `prev_month_*` refers to the immediately preceding calendar month (`2026-06`).
+10. **MoM change is `NULL` when `prev_month_value == 0`**: Percentage month-over-month change is undefined when the prior month had zero billing, so it is stored as `NULL` rather than infinity or 0%.
+11. **`purpose_remark_conflict` covers both `Order` and `Collection`**: Visits with `Purpose` in `{Order, Collection}` and `Remarks` in `{shop closed, owner not available}` are flagged (174 total: 89 Order, 85 Collection) because neither transaction can complete at a closed shop.
+12. **Visit `integrity_score` formula**: Computed as `max(0, 100 - 10 * no_gps_evidence - 15 * sum(8 behavioral flags))`, giving clean historical visits `90` (reflecting missing GPS) and penalizing each behavioral anomaly by 15 points.
