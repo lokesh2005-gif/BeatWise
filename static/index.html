@@ -2,10 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BeatWise</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f5c4d" />
+  <title>BeatWise — Today's Beat</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/app.css" />
 </head>
 <body>
-  <p>BeatWise API is running, UI comes in Phase 4</p>
+  <div class="app-shell">
+    <header id="app-header" class="app-header" aria-label="App header"></header>
+    <div id="sync-banner" class="sync-banner" role="status" aria-live="polite" hidden></div>
+    <div id="demo-banner" class="demo-banner" role="status" hidden>
+      Demo location mode active — not real GPS
+    </div>
+    <main id="app-main" class="app-main" tabindex="-1"></main>
+  </div>
+  <div id="sheet-root" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-header">
+        <h2 id="sheet-title" class="sheet-title"></h2>
+        <button type="button" class="btn-icon" id="sheet-close" aria-label="Close">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+  <div id="toast-root" class="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>

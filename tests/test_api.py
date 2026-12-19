@@ -42,7 +42,31 @@ def _make_clock(start_iso: str):
 def test_static_root_served(client: TestClient) -> None:
     r = client.get("/")
     assert r.status_code == 200
-    assert "BeatWise API is running" in r.text
+    assert "BeatWise" in r.text
+
+    # Verify every CSS/JS/manifest/icon asset referenced by index.html is served (no 404s)
+    import re
+    refs = re.findall(r'(?:href|src)="(/[^"]+)"', r.text)
+    assert len(refs) >= 4
+    for ref in refs:
+        asset = client.get(ref)
+        assert asset.status_code == 200, f"Missing static asset: {ref}"
+
+    # Verify JS modules imported by main.js are served
+    for js_path in [
+        "/js/api.js",
+        "/js/format.js",
+        "/js/geo.js",
+        "/js/queue.js",
+        "/js/router.js",
+        "/js/state.js",
+        "/js/views/picker.js",
+        "/js/views/beat.js",
+        "/js/views/outlet.js",
+        "/js/views/visit.js",
+        "/js/views/summary.js",
+    ]:
+        assert client.get(js_path).status_code == 200, f"Missing JS module: {js_path}"
 
 
 def test_health_endpoint(client: TestClient) -> None:

@@ -1,0 +1,15 @@
+{
+  "name": "BeatWise — Today's Beat",
+  "short_name": "BeatWise",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f5",
+  "theme_color": "#0f5c4d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

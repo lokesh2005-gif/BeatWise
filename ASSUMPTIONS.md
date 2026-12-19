@@ -38,3 +38,11 @@
 23. **One open visit per BDM**: `POST /api/visits/checkin` returns `409 Conflict` if the BDM already has an uncompleted visit, unless it is an idempotent replay of the same client-generated `id`.
 24. **Attempts separated from conversations**: Completing a visit with `outcome` in `{shop_closed, owner_unavailable}` sets `is_attempt = 1` (checklist responses optional), keeping failed attempts distinct from productive conversations in `day-summary`.
 25. **Append-only operational tables**: All API writes target `app_visits` and `app_checklist_responses`; historical Phase 1 tables (`outlets`, `bdms`, `billing`, `visits`, etc.) are strictly read-only.
+
+
+## Phase 4: Mobile-First Web UI Assumptions
+
+26. **Planning date vs. wall-clock time**: The Beat screen displays the API's `BEATWISE_AS_OF` (`2026-08-01`) clearly labelled `"Planning date"`, while live check-in/completion timestamps use the server's UTC wall clock (`My Day` queries both the planning date and today's UTC date so live visits appear immediately).
+27. **No authentication**: Profile selection is stored in `localStorage` (`beatwise.bdm`) with a `"Demo: no login"` note and a `"Switch"` link in the header.
+28. **Offline resilience without a service worker**: Writes (`checkin`, `complete`) are queued in `localStorage` (`beatwise.queue`) on network/5xx failure and replayed idempotently with exponential backoff and `online` event listeners. Reads (`bdms`, `beat`, `outlet`, `summary`) cache their last successful response in `localStorage` and display `"Showing saved copy (offline)"` when unreachable.
+29. **Demo location tool (`?demo=1`)**: Strictly for laptop/video demonstration; when active, a persistent `"Demo location mode active — not real GPS"` banner is shown so simulated coordinates are never mistaken for real field GPS.

@@ -43,3 +43,14 @@
 ### Bugs / Edge Cases Caught During Testing
 1. **Route ordering in `src/api/routers/outlets.py`**: Registered `/api/outlets/search` and `/api/outlets/nearby` before `/api/outlets/{outlet_code}` so FastAPI does not treat `"search"` or `"nearby"` as an `outlet_code`.
 2. **Same-day beat progress & `date` matching**: Since `app_visits.checkin_at` is a real UTC timestamp, tests using `BEATWISE_AS_OF = 2026-08-01` needed an injectable clock (`get_clock`) so `substr(checkin_at, 1, 10)` matches `2026-08-01` deterministically and `duration_seconds` is exact.
+
+
+## Phase 4: Mobile-First Web UI
+
+### What Was Done
+- Built the zero-build-step, vanilla ES-module SPA in `static/` (`index.html`, `manifest.json`, `icon.svg`, `css/app.css`, `js/{main,api,router,state,geo,queue,format}.js`, and `js/views/{picker,beat,outlet,visit,summary}.js`, totaling 1,319 lines of JS).
+- Added 6 Node.js unit tests in `static/js/__tests__/format_and_queue.test.mjs` (`make test-js`) and expanded `test_static_root_served` in `tests/test_api.py` to verify all referenced CSS/JS/manifest/icon assets return `200 OK`.
+
+### Issues Caught & Fixed
+1. **`formatInrShort` crore formatting**: `.toFixed(2).replace(/\.00$/, "")` formatted `12000000` as `"Rs 1.20 Cr"` instead of `"Rs 1.2 Cr"`. Fixed the regex to `/\.?0+$/`, caught by `format_and_queue.test.mjs`.
+2. **Same-day summary date mismatch**: Live check-ins stamp today's UTC date while `day-summary` defaults to `BEATWISE_AS_OF` (`2026-08-01`), so `summary.js` checks both and displays today's live visits seamlessly.
