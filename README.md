@@ -6,6 +6,20 @@ BeatWise tells a BDM which counters to walk into today, and why.
 - **Repository:** https://github.com/lokesh2005-gif/BeatWise
 - **One-Click Deploy (Render):** [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/lokesh2005-gif/BeatWise) *(or see [docs/DEPLOY.md](docs/DEPLOY.md))*
 
+## Overview & Objectives
+
+Field companion for an Apple iPhone distributor in Tamil Nadu (`820` retail outlets, `12` territories, `12` BDMs).
+
+- **Objective 1 (BDM prioritization):** Replace ad-hoc territory visits with a daily, explainable beat ranked by billing value, lapsing/decline risk, and days since the last real conversation.
+- **Objective 2 (5-second counter prep):** Give the BDM an outlet card (last month vs. prior month, 6-month trend, product-mix proxy) and a 5-item type-specific conversation checklist.
+- **Objective 3 (Non-blocking visit trust):** Record GPS check-ins, require storefront confirmation for wall-sharing neighbours (`<= 50 m`), and flag anomalies without ever blocking field work.
+
+## Technologies
+
+- **Backend & Data:** Python 3.12, FastAPI, Pydantic v2, Uvicorn, SQLite (WAL mode, standard-library `sqlite3`), `pandas` (ETL/audit).
+- **Frontend:** Zero-build vanilla JavaScript (ES modules), plain CSS with dark-mode & WCAG AA tokens, inline SVG charts, `localStorage` offline queue & read cache.
+- **Testing & QA:** `pytest`, `pytest-cov`, `ruff`, `hypothesis`, Playwright, Node.js built-in test runner (`node --test`).
+
 ## Try it in 2 minutes
 
 ```bash

@@ -1,5 +1,9 @@
 # AI Usage Log
 
+- **Repository:** https://github.com/lokesh2005-gif/BeatWise
+- **Live Demo:** https://beatwise.onrender.com/?demo=1 ([Manager View](https://beatwise.onrender.com/manager.html))
+- **Supporting Docs:** [README.md](README.md) · [reports/qa_report.md](reports/qa_report.md) · [scripts/verify_numbers.py](scripts/verify_numbers.py)
+
 ## Tools Used
 - **Google Antigravity** (running Gemini Hydrogen Medium) for scaffolding, data-cleaning code, domain logic, FastAPI endpoints, vanilla JS UI, and tests.
 - **Prompts & Architecture Specs**: Designed and reviewed phase-by-phase by me, with explicit constraints and sanity-check numbers derived from inspecting the dataset.
