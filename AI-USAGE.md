@@ -2,6 +2,7 @@
 
 - **Repository:** https://github.com/lokesh2005-gif/BeatWise
 - **Live Demo:** https://beatwise.onrender.com/?demo=1 ([Manager View](https://beatwise.onrender.com/manager.html))
+- **Walkthrough Video:** https://www.loom.com/share/7d34a9274b1345938e8668f866e19b95
 - **Supporting Docs:** [README.md](README.md) · [reports/qa_report.md](reports/qa_report.md) · [scripts/verify_numbers.py](scripts/verify_numbers.py)
 
 ## Tools Used

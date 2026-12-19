@@ -3,6 +3,7 @@
 BeatWise tells a BDM which counters to walk into today, and why.
 
 - **Live Demo:** https://beatwise.onrender.com/?demo=1 ([Manager View](https://beatwise.onrender.com/manager.html) · [API Docs](https://beatwise.onrender.com/docs)) *(Render free tier: resets to seeded demo baseline on redeploy)*
+- **Walkthrough Video:** https://www.loom.com/share/7d34a9274b1345938e8668f866e19b95
 - **Repository:** https://github.com/lokesh2005-gif/BeatWise
 - **One-Click Deploy (Render):** [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/lokesh2005-gif/BeatWise) *(or see [docs/DEPLOY.md](docs/DEPLOY.md))*
 
