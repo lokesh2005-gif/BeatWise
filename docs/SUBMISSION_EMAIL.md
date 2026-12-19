@@ -5,7 +5,7 @@ Hi,
 
 Here is my submission for the Forward Deployed Engineer take-home assignment (BeatWise):
 
-- Repository: <GITHUB_REPO_URL>
+- Repository: https://github.com/lokesh2005-gif/BeatWise
 - One-command run (fresh clone): `./run.sh` (macOS/Linux) or `run.bat` (Windows), then open `http://localhost:8000/?demo=1`
 - Live link (if deployed): <LIVE_URL_OR_REMOVE_LINE>
 - Walkthrough video (~5 min): <VIDEO_URL>

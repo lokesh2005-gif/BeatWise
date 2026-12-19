@@ -2,6 +2,9 @@
 
 BeatWise tells a BDM which counters to walk into today, and why.
 
+- **Repository:** https://github.com/lokesh2005-gif/BeatWise
+- **One-Click Deploy (Render):** [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/lokesh2005-gif/BeatWise) *(or see [docs/DEPLOY.md](docs/DEPLOY.md))*
+
 ## Try it in 2 minutes
 
 ```bash
