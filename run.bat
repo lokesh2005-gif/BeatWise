@@ -44,7 +44,7 @@ if not "%BEATWISE_NO_DEMO%"=="1" (
 )
 
 REM 6. Check port availability
-"%VENV_PY%" -c "import socket, sys; s=socket.socket(); err=s.connect_ex(('127.0.0.1', int(sys.argv[1]))); s.close(); raise SystemExit(0 if err != 0 else 1)" %PORT% >nul 2>nul
+"%VENV_PY%" -c "import socket, sys; s=socket.socket(); err=s.connect_ex(('127.0.0.1', int(sys.argv[1]))); s.close(); raise SystemExit(1 if err == 0 else 0)" %PORT% >nul 2>nul
 if errorlevel 1 (
   echo Error: Port %PORT% is already in use. Stop the other process or set PORT=8001 before running run.bat.
   exit /b 1
