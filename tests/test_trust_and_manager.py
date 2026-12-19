@@ -26,6 +26,7 @@ def temp_db(tmp_path: Path) -> Path:
     shutil.copy2(REAL_DB, dst)
     conn = open_connection(dst)
     run_migrations(conn)
+    clear_demo_visits(conn)
     conn.close()
     return dst
 

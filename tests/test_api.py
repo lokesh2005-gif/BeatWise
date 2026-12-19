@@ -19,8 +19,14 @@ REAL_DB = Path(__file__).resolve().parents[1] / "data" / "processed" / "app.db"
 
 @pytest.fixture()
 def test_db_path(tmp_path: Path) -> Path:
+    from scripts.clear_demo_visits import clear_demo_visits
+    from src.api.db import open_connection
+
     dst = tmp_path / "app_test.db"
     shutil.copy2(REAL_DB, dst)
+    conn = open_connection(dst)
+    clear_demo_visits(conn)
+    conn.close()
     return dst
 
 

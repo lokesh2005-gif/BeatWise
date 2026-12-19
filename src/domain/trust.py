@@ -577,7 +577,7 @@ def manager_trust_summary(
     }
 
 
-_TIME_ALLOC_STATIC_CACHE: dict[tuple[str, int, int, int], dict[str, Any]] = {}
+_TIME_ALLOC_STATIC_CACHE: dict[tuple[Any, ...], dict[str, Any]] = {}
 
 
 def manager_time_allocation(
@@ -626,8 +626,18 @@ def manager_time_allocation(
         return round(num / (den_x * den_y), 4) if den_x > 0 and den_y > 0 else None
 
     hist_visits_cnt = conn.execute("SELECT COUNT(*) FROM visits").fetchone()[0]
-    cache_key = (config.as_of_date, config.default_beat_size, len(outlet_tiers), int(hist_visits_cnt))
-    cached = _TIME_ALLOC_STATIC_CACHE.get(cache_key)
+    db_file = conn.execute("PRAGMA database_list").fetchone()[2] or ""
+    cache_key = (
+        db_file,
+        config.as_of_date,
+        config.default_beat_size,
+        config.tier_a_min_pct,
+        config.tier_b_min_pct,
+        config.reactivation_slots,
+        len(outlet_tiers),
+        int(hist_visits_cnt),
+    )
+    cached = _TIME_ALLOC_STATIC_CACHE.get(cache_key) if db_file else None
     if cached is None:
         old_monthly = {}
         for m in ("2026-05", "2026-06", "2026-07"):
@@ -650,7 +660,8 @@ def manager_time_allocation(
             "planner_mix": planner_dist,
             "old_corr": _corr(old_all),
         }
-        _TIME_ALLOC_STATIC_CACHE[cache_key] = cached
+        if db_file:
+            _TIME_ALLOC_STATIC_CACHE[cache_key] = cached
 
     app_codes = [
         r[0] for r in conn.execute("SELECT COALESCE(confirmed_outlet_code, outlet_code) FROM app_visits").fetchall()

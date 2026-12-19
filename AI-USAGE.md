@@ -17,10 +17,12 @@
 4. **Manual Inspection:** Checked critical paths (`src/domain/trust.py`, `src/api/routers/visits.py`, `static/js/queue.js`) and ran `ruff` + `pytest --cov=src`.
 
 ## One Specific Place Where the AI Was Wrong (and How It Was Caught)
-- **What happened:** In Phase 1, the AI's initial billed-outlet counts per month (`457, 413, 356, 314, 282, 279`) did not match the expected monthly counts (`466, 421, 362, 322, 286, 285`).
-- **Evidence that caught it:** Checking `billing-monthly.csv` directly showed `9, 8, 6, 8, 4, 6` rows per month (41 total) where `Units = 0` and `Value = 0`. Those rows existed in the CSV for non-billing months and were marked `billed = 0`.
-- **Fix & Guardrail:** Both counts ("Total Rows" vs. "Billed Outlets (`billed=1`)") are now reported side-by-side in `reports/data_audit.md`, and `scripts/verify_numbers.py` checks every month's `billed=1` count and total value independently.
-- **Second QA catch (Performance):** `check_perf_and_a11y.py` caught `GET /api/manager/time-allocation` taking `388.5 ms` p50 (`443.0 ms` p95) because it recomputed `plan_beat` for all 12 BDMs on every request; caching the static historical/planner portion in `src/domain/trust.py` reduced it to `10.9 ms` p50 (`12.5 ms` p95).
+- **What happened (Performance & Caching):** The AI's `manager_time_allocation()` in `src/domain/trust.py` recomputed `plan_beat()` across all 12 BDMs on every `GET /api/manager/time-allocation` request, even though the `May–Jul` historical distribution and `planner_mix` are static for a given DB and config.
+- **Evidence that caught it:** Running the 50-call latency benchmark (`check_perf_and_a11y.py` in Phase 6) measured **`388.5 ms` p50 (`443.0 ms` p95)**—the only endpoint exceeding our `300 ms` target.
+- **Fix & Guardrail:** Added `_TIME_ALLOC_STATIC_CACHE` keyed by `(db_file, as_of_date, default_beat_size, tier_a_min_pct, tier_b_min_pct, reactivation_slots, outlet_count, hist_visits_count)` (skipping `:memory:` DBs), cutting latency to **`10.9 ms` p50 (`12.5 ms` p95)**.
+- **Additional real catches from testing:**
+  - *Windows `run.bat` delayed-expansion bug:* `err != 0` inside `setlocal enabledelayedexpansion` had `!` stripped by `cmd.exe`, falsely reporting `Port 8000 is already in use` on a free port (`10061` from `connect_ex`); caught by running `.\run.bat` live and fixed to `err == 0`.
+  - *Zero-billing rows vs. active outlets:* `billing-monthly.csv` contains `41` rows with `Units=0, Value=0` (`9, 8, 6, 8, 4, 6` per month), explaining `457..279` actively billed outlets vs. `466..285` total CSV rows; both are reported side-by-side in `reports/data_audit.md` and verified by `scripts/verify_numbers.py`.
 
 ## Things I Would Not Trust AI With Without Checking
 - **Date formats & timezone boundaries:** `dd/mm/yyyy` vs `mm/dd/yyyy` ambiguity and `Asia/Kolkata` (`+05:30`) vs `UTC` conversions (`07:59` vs `08:00 IST` odd-hour boundaries).
