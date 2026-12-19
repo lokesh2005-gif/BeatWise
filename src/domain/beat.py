@@ -192,6 +192,7 @@ def plan_beat(
     start_lon: float | None = None,
     explain: bool = False,
     config: BeatConfig = DEFAULT_CONFIG,
+    exclude_outlet_codes: set[str] | None = None,
 ) -> list[dict[str, Any]] | dict[str, Any]:
     """Plan an ordered beat of `size` stops for `bdm_code` on `date`."""
     ref_date = date or config.as_of_date
@@ -202,8 +203,12 @@ def plan_beat(
     selected: list[PriorityResult] = []
     reactivation_used = 0
     exclusions: dict[str, str] = {}
+    excluded_set = exclude_outlet_codes or set()
 
     for cand in scored:
+        if cand.outlet_code in excluded_set:
+            exclusions[cand.outlet_code] = "already_visited_today_in_app"
+            continue
         if cand.recently_visited_effectively:
             exclusions[cand.outlet_code] = (
                 f"visited_within_{config.recent_effective_cooldown_days}d_cooldown"

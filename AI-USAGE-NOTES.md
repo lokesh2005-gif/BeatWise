@@ -31,3 +31,15 @@
    - *Resolution*: Updated `test_golden_lapsing_outlet` to verify both the cooldown behavior on `2026-08-01` and the high priority (`> 50.0`) once outside cooldown on `2026-08-05`.
 2. **Backtest simulation `0.0%` Never-Billed share**:
    - *Observation*: Under `REACTIVATION_SLOTS = 1`, the simulated planner achieved `100.0%` Tier A+B and `0.0%` Never-Billed across all 3 months because every territory had enough overdue Tier A/B/C outlets to fill all 8 beat slots before reaching Never-Billed outlets. Documented this clearly in `reports/beat_backtest.md` as a simulation talking point.
+
+
+## Phase 3: FastAPI Backend
+
+### What Was Done
+- Implemented `src/api/` (`main.py`, `db.py`, `deps.py`, `schemas.py`, and `routers/` for `bdms`, `outlets`, `visits`), `static/index.html`, and `docs/API.md`.
+- Added `exclude_outlet_codes` to `src/domain/beat.py` so completed `app_visits` from today are excluded from the remaining beat while appearing in `today_progress`.
+- Wrote 40 API integration tests in `tests/test_api.py` (129 total tests passing).
+
+### Bugs / Edge Cases Caught During Testing
+1. **Route ordering in `src/api/routers/outlets.py`**: Registered `/api/outlets/search` and `/api/outlets/nearby` before `/api/outlets/{outlet_code}` so FastAPI does not treat `"search"` or `"nearby"` as an `outlet_code`.
+2. **Same-day beat progress & `date` matching**: Since `app_visits.checkin_at` is a real UTC timestamp, tests using `BEATWISE_AS_OF = 2026-08-01` needed an injectable clock (`get_clock`) so `substr(checkin_at, 1, 10)` matches `2026-08-01` deterministically and `duration_seconds` is exact.

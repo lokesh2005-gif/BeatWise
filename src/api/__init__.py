@@ -1,0 +1,1 @@
+"""BeatWise FastAPI backend package."""

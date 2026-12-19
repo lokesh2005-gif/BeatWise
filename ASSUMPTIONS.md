@@ -28,3 +28,13 @@
 17. **Reactivation slot cap (`REACTIVATION_SLOTS = 1`)**: At most 1 `Never billed` or `Dormant` outlet is allowed per daily beat so BDMs focus on revenue-generating/lapsing accounts while keeping controlled reactivation coverage.
 18. **No outstanding balance or SKU/model data**: `billing-monthly.csv` only provides monthly `Units` and `Value` per outlet, with no invoice aging, credit balance, or SKU/model breakdown. Accordingly, the outlet card uses `ASP = Value / Units` as a product-mix proxy and does not fabricate receivables or SKU stockouts.
 19. **`Multi-Yard` checklist (`assumed, needs confirmation`)**: The dataset does not define `Multi-Yard`; we assume it represents an owner operating multiple selling points/yards under one code, so the checklist asks which yard is dragging and requests a yard-wise order split. Marked `assumed: true` in `src/domain/checklists.json`.
+
+
+## Phase 3: FastAPI Backend & Visit Recording Assumptions
+
+20. **No real authentication in prototype**: The BDM selects their name/code directly in the app; production deployment would integrate corporate SSO or mobile OTP authentication.
+21. **Server clock is the source of truth**: `checkin_at` and `completed_at` are stamped in UTC by the server (`duration_seconds = completed_at - checkin_at`), while `client_time` is stored separately for audit/offline-sync reconciliation. Display helpers convert UTC to `Asia/Kolkata`.
+22. **GPS rules are recorded, not enforced**: Check-ins with missing GPS (`not_provided`), low accuracy (`> 100 m`), far distance (`> BEATWISE_CHECKIN_RADIUS_M`), or outlets lacking GPS (`outlet_has_no_gps`) all succeed with `200 OK` and record `gps_status` so field reps are never blocked; Phase 5 will surface these as manager review flags.
+23. **One open visit per BDM**: `POST /api/visits/checkin` returns `409 Conflict` if the BDM already has an uncompleted visit, unless it is an idempotent replay of the same client-generated `id`.
+24. **Attempts separated from conversations**: Completing a visit with `outcome` in `{shop_closed, owner_unavailable}` sets `is_attempt = 1` (checklist responses optional), keeping failed attempts distinct from productive conversations in `day-summary`.
+25. **Append-only operational tables**: All API writes target `app_visits` and `app_checklist_responses`; historical Phase 1 tables (`outlets`, `bdms`, `billing`, `visits`, etc.) are strictly read-only.
