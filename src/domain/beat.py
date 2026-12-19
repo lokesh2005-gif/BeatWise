@@ -210,9 +210,7 @@ def plan_beat(
             exclusions[cand.outlet_code] = "already_visited_today_in_app"
             continue
         if cand.recently_visited_effectively:
-            exclusions[cand.outlet_code] = (
-                f"visited_within_{config.recent_effective_cooldown_days}d_cooldown"
-            )
+            exclusions[cand.outlet_code] = f"visited_within_{config.recent_effective_cooldown_days}d_cooldown"
             continue
         if len(selected) >= beat_size:
             exclusions[cand.outlet_code] = "below_top_n_cutoff"

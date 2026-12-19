@@ -46,6 +46,7 @@ def test_static_root_served(client: TestClient) -> None:
 
     # Verify every CSS/JS/manifest/icon asset referenced by index.html is served (no 404s)
     import re
+
     refs = re.findall(r'(?:href|src)="(/[^"]+)"', r.text)
     assert len(refs) >= 4
     for ref in refs:
@@ -498,7 +499,10 @@ def test_end_to_end_flow_and_historical_unchanged(test_db_path: Path) -> None:
     conn_test = sqlite3.connect(test_db_path)
     try:
         for tbl in ("outlets", "bdms", "billing", "visits", "outlet_metrics", "outlet_neighbours", "data_issues"):
-            assert conn_test.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0] == conn_real.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
+            assert (
+                conn_test.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
+                == conn_real.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
+            )
     finally:
         conn_real.close()
         conn_test.close()

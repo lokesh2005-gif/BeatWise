@@ -97,9 +97,7 @@ def run_backtest_simulation(
         )
 
     # July Lapsing outlets reached in real visits vs first beat of July (2026-07-01)
-    lapsing_july = {
-        oc for oc, info in outlet_info.items() if info["billing_state"] == "Lapsing"
-    }
+    lapsing_july = {oc for oc, info in outlet_info.items() if info["billing_state"] == "Lapsing"}
     real_july_outlets = {
         r[0]
         for r in conn.execute(

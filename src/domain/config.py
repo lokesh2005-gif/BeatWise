@@ -17,9 +17,7 @@ class BeatConfig:
     tier_b_min_pct: float = 0.50  # Next 30%
 
     # Target visit cadence in days per tier
-    cadence_days: dict[str, int] = field(
-        default_factory=lambda: {"A": 7, "B": 14, "C": 30, "D": 60}
-    )
+    cadence_days: dict[str, int] = field(default_factory=lambda: {"A": 7, "B": 14, "C": 30, "D": 60})
 
     # Beat composition constraints
     reactivation_slots: int = 1

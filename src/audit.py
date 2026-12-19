@@ -27,11 +27,7 @@ def generate_audit_report(
     # 1. Headline Insight: Visits vs Billing Value
     add("## 1. Headline Insight: Visits vs. Billing Value")
     add("")
-    v_counts = (
-        visits.groupby("outlet_code")
-        .size()
-        .reindex(outlets["outlet_code"], fill_value=0)
-    )
+    v_counts = visits.groupby("outlet_code").size().reindex(outlets["outlet_code"], fill_value=0)
     om = outlet_metrics.set_index("outlet_code")
     val_6m = om["total_6m_value"].reindex(outlets["outlet_code"], fill_value=0)
 
@@ -39,10 +35,7 @@ def generate_audit_report(
     never_billed_visits = int(visits["outlet_never_billed"].sum())
     never_billed_share = (never_billed_visits / len(visits)) * 100.0
 
-    add(
-        f"- **Correlation (visits vs. 6-month billing value):** `{corr:.4f}` "
-        f"(prompt sanity check: `~ -0.07`)"
-    )
+    add(f"- **Correlation (visits vs. 6-month billing value):** `{corr:.4f}` (prompt sanity check: `~ -0.07`)")
     add(
         f"- **Share of visits to Never-Billed outlets:** `{never_billed_visits:,} / {len(visits):,}` "
         f"(`{never_billed_share:.2f}%`; prompt sanity check: `~ 41%`)"
@@ -73,9 +66,7 @@ def generate_audit_report(
     add("| Decile | Outlets | Total 6M Value (INR) | Total Visits | Avg Visits / Outlet |")
     add("|---|---:|---:|---:|---:|")
     for r in dec_summary.itertuples(index=False):
-        add(
-            f"| {r.decile} | {r.outlets} | {int(r.total_value):,} | {int(r.total_visits):,} | {r.avg_visits:.2f} |"
-        )
+        add(f"| {r.decile} | {r.outlets} | {int(r.total_value):,} | {int(r.total_visits):,} | {r.avg_visits:.2f} |")
     add("")
 
     # 2. Outlets Audit
@@ -96,7 +87,9 @@ def generate_audit_report(
     add(f"| Blank outlet names | {blank_names} | ~9 | Fallback `Unnamed outlet <code>` |")
     add(f"| Names with `- Branch` suffix | {branch_suffix} | — | Noted separately for duplicate matching |")
     add(f"| Missing GPS (`has_gps = 0`) | {missing_gps} | ~108 | Not imputed |")
-    add(f"| GPS outliers (>20 km from town median or outside TN) | {gps_outliers} | — | Max dist from town median: {outlets['dist_from_town_median_km'].max():.2f} km |")
+    add(
+        f"| GPS outliers (>20 km from town median or outside TN) | {gps_outliers} | — | Max dist from town median: {outlets['dist_from_town_median_km'].max():.2f} km |"
+    )
     add(f"| Invalid / blank phones | {invalid_phones} | — | Set to NULL (57 blank, 32 `'0'`) |")
     add(f"| `is_cod = 1` (`COD` or `0`) | {cod_count} | — | Blank credit days (NULL): {blank_credit} |")
     add("")
@@ -108,9 +101,7 @@ def generate_audit_report(
     n_50m = int((outlet_neighbours["reason"].isin(["exact_coords", "within_50m"])).sum())
     n_within_only = int((outlet_neighbours["reason"] == "within_50m").sum())
     same_name_pairs = outlet_neighbours[outlet_neighbours["reason"] == "same_name_town"]
-    same_name_outlets = len(
-        set(same_name_pairs["outlet_code"]).union(set(same_name_pairs["neighbour_code"]))
-    )
+    same_name_outlets = len(set(same_name_pairs["outlet_code"]).union(set(same_name_pairs["neighbour_code"])))
     oa8_codes = set(outlets[outlets["outlet_code"] >= "OA0800"]["outlet_code"])
     oa8_billed = int(billing[billing["outlet_code"].isin(oa8_codes)]["outlet_code"].nunique())
     oa8_visited = int(visits[visits["outlet_code"].isin(oa8_codes)]["outlet_code"].nunique())
@@ -119,17 +110,19 @@ def generate_audit_report(
     add("|---|---:|---:|---|")
     add(f"| Identical coordinates (pairs) | {n_exact} | 20 | Exact lat/lon match |")
     add(f"| Within 50m (total pairs incl. exact) | {n_50m} | 21 | {n_exact} exact + {n_within_only} non-exact <=50m |")
-    add(f"| Same normalised name & town (rows involved) | {same_name_outlets} | ~48 | {len(same_name_pairs)} pairs; includes coincidental name collisions in large towns |")
-    add(f"| `OA0800+` outlets total / with billing / with visits | {len(oa8_codes)} / {oa8_billed} / {oa8_visited} | — | Kept unmerged; many are active in billing/visits |")
+    add(
+        f"| Same normalised name & town (rows involved) | {same_name_outlets} | ~48 | {len(same_name_pairs)} pairs; includes coincidental name collisions in large towns |"
+    )
+    add(
+        f"| `OA0800+` outlets total / with billing / with visits | {len(oa8_codes)} / {oa8_billed} / {oa8_visited} | — | Kept unmerged; many are active in billing/visits |"
+    )
     add("")
 
     # 3. BDMs Audit
     add("## 3. BDMs Audit (`12` rows)")
     add("")
     bdm_invalid_phone = int((bdms["phone_valid"] == 0).sum())
-    bdm_no_outlets = set(bdms["bdm_code"]) - set(
-        bdms[bdms["territory"].isin(outlets["town"])]["bdm_code"]
-    )
+    bdm_no_outlets = set(bdms["bdm_code"]) - set(bdms[bdms["territory"].isin(outlets["town"])]["bdm_code"])
     bdm_no_visits = set(bdms["bdm_code"]) - set(visits["bdm_code"])
     bdm_name_mismatch = int(visits["bdm_name_mismatch"].sum())
 
@@ -143,7 +136,9 @@ def generate_audit_report(
     add("## 4. Billing Audit (`2,142` rows)")
     add("")
     zero_rows = int((billing["billed"] == 0).sum())
-    add(f"- **Zero-billing rows (`Units=0, Value=0`):** `{zero_rows}` (prompt sanity check: `41`; kept with `billed = 0`)")
+    add(
+        f"- **Zero-billing rows (`Units=0, Value=0`):** `{zero_rows}` (prompt sanity check: `41`; kept with `billed = 0`)"
+    )
     add("")
     add("### Monthly Billing Summary")
     add("")
@@ -166,17 +161,10 @@ def generate_audit_report(
     add("")
 
     top10_n = max(1, int(round(len(outlet_metrics) * 0.10)))
-    top10_val = int(
-        outlet_metrics.sort_values("total_6m_value", ascending=False)
-        .head(top10_n)["total_6m_value"]
-        .sum()
-    )
+    top10_val = int(outlet_metrics.sort_values("total_6m_value", ascending=False).head(top10_n)["total_6m_value"].sum())
     total_6m_all = int(outlet_metrics["total_6m_value"].sum())
     top10_share = (top10_val / total_6m_all * 100.0) if total_6m_all else 0.0
-    add(
-        f"- **Top 10% ({top10_n} outlets) share of 6-month value:** `{top10_share:.2f}%` "
-        f"(prompt sanity check: `~63%`)"
-    )
+    add(f"- **Top 10% ({top10_n} outlets) share of 6-month value:** `{top10_share:.2f}%` (prompt sanity check: `~63%`)")
     add("")
 
     # Status vs billing_state
@@ -195,13 +183,8 @@ def generate_audit_report(
     active_never = int(
         ((status_vs["recorded_status"] == "Active") & (status_vs["billing_state"] == "Never billed")).sum()
     )
-    add(
-        f"- **Recorded `Inactive` but `billing_state = Active`:** `{inactive_active}` "
-        f"(prompt sanity check: `~24`)"
-    )
-    add(
-        f"- **All non-Active (`Inactive`/`Dormant`/`Hold`) but `billing_state = Active`:** `{non_active_billed}`"
-    )
+    add(f"- **Recorded `Inactive` but `billing_state = Active`:** `{inactive_active}` (prompt sanity check: `~24`)")
+    add(f"- **All non-Active (`Inactive`/`Dormant`/`Hold`) but `billing_state = Active`:** `{non_active_billed}`")
     add(f"- **Recorded `Active` but `Never billed`:** `{active_never}`")
     add("")
 
@@ -236,7 +219,9 @@ def generate_audit_report(
     )
     add(f"| `same_outlet_same_day` | {int(visits['same_outlet_same_day'].sum())} | — | |")
     add(f"| `same_bdm_same_minute` | {int(visits['same_bdm_same_minute'].sum())} | 30 | |")
-    add(f"| `outlet_never_billed` | {int(visits['outlet_never_billed'].sum())} | ~41% | {never_billed_share:.2f}% of visits |")
+    add(
+        f"| `outlet_never_billed` | {int(visits['outlet_never_billed'].sum())} | ~41% | {never_billed_share:.2f}% of visits |"
+    )
     add(f"| `no_gps_evidence` | {int(visits['no_gps_evidence'].sum())} | 5,904 | All historical visits lack GPS |")
     add("")
     add(
@@ -253,9 +238,7 @@ def generate_audit_report(
     add("| Entity | Issue Type | Severity | Count |")
     add("|---|---|---|---:|")
     issue_summary = (
-        data_issues.groupby(["entity", "issue_type", "severity"], sort=True)
-        .size()
-        .reset_index(name="count")
+        data_issues.groupby(["entity", "issue_type", "severity"], sort=True).size().reset_index(name="count")
     )
     for r in issue_summary.itertuples(index=False):
         add(f"| {r.entity} | {r.issue_type} | {r.severity} | {r.count:,} |")

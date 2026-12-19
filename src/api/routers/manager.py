@@ -71,7 +71,7 @@ def get_manager_bdm_visits(
         FROM app_visits v
         JOIN outlets o ON o.outlet_code = COALESCE(v.confirmed_outlet_code, v.outlet_code)
         LEFT JOIN visit_trust t ON t.visit_id = v.id
-        WHERE {' AND '.join(where)}
+        WHERE {" AND ".join(where)}
         ORDER BY v.checkin_at DESC
         LIMIT 100
         """,

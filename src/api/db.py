@@ -50,8 +50,10 @@ def to_ist_iso(utc_iso: str | None) -> str | None:
 
 
 def open_connection(db_path: Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path, check_same_thread=False)
+    conn = sqlite3.connect(db_path, check_same_thread=False, timeout=10.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA busy_timeout = 5000")
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
@@ -129,9 +131,7 @@ def run_migrations(conn: sqlite3.Connection) -> None:
         """
     )
 
-    existing_cols = {
-        r[1] for r in conn.execute("PRAGMA table_info(app_visits)").fetchall()
-    }
+    existing_cols = {r[1] for r in conn.execute("PRAGMA table_info(app_visits)").fetchall()}
     for col_name, col_type in (
         ("complete_lat", "REAL"),
         ("complete_lon", "REAL"),

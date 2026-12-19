@@ -15,18 +15,13 @@ from src.api.db import get_db_path, open_connection
 
 def clear_demo_visits(conn: sqlite3.Connection) -> int:
     """Delete demo_seed rows from app_visits, app_checklist_responses, visit_trust, visit_flags."""
-    demo_ids = [
-        r[0]
-        for r in conn.execute("SELECT id FROM app_visits WHERE source = 'demo_seed'").fetchall()
-    ]
+    demo_ids = [r[0] for r in conn.execute("SELECT id FROM app_visits WHERE source = 'demo_seed'").fetchall()]
     if not demo_ids:
         return 0
 
     placeholders = ",".join("?" for _ in demo_ids)
     for tbl in ("visit_flags", "visit_trust", "app_checklist_responses"):
-        exists = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tbl,)
-        ).fetchone()
+        exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tbl,)).fetchone()
         if exists:
             col = "visit_id"
             conn.execute(f"DELETE FROM {tbl} WHERE {col} IN ({placeholders})", demo_ids)

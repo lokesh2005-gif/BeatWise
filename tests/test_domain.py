@@ -10,8 +10,8 @@ import pytest
 from src.domain.backtest import run_backtest_simulation
 from src.domain.beat import plan_beat
 from src.domain.checklists import checklist_for, load_checklist_templates
-from src.domain.config import BeatConfig, DEFAULT_CONFIG
-from src.domain.priority import assign_tier, score_outlet, score_territory
+from src.domain.config import DEFAULT_CONFIG
+from src.domain.priority import assign_tier, score_outlet
 from src.domain.snapshot import outlet_snapshot
 from src.domain.visits import (
     days_since_effective_visit,
@@ -141,10 +141,18 @@ def test_visits_in_window_filters_dates() -> None:
 
 def test_lapsing_high_value_outranks_stable_low_value() -> None:
     conn = _make_synthetic_db()
-    conn.execute("INSERT INTO outlets VALUES ('O_HIGH','High','General Trade','Salem','Owner','9999999999',1,'2024-01-01',0,1,11.6,78.1,1,0,'Active')")
-    conn.execute("INSERT INTO outlets VALUES ('O_LOW','Low','General Trade','Salem','Owner','9999999998',1,'2024-01-01',0,1,11.6,78.1,1,0,'Active')")
-    conn.execute("INSERT INTO outlet_metrics VALUES ('O_HIGH','2026-07',0,500000,0,5,NULL,300000,4,1,'Lapsing',1500000,0.90)")
-    conn.execute("INSERT INTO outlet_metrics VALUES ('O_LOW','2026-07',50000,50000,1,1,0.0,50000,6,0,'Active',300000,0.30)")
+    conn.execute(
+        "INSERT INTO outlets VALUES ('O_HIGH','High','General Trade','Salem','Owner','9999999999',1,'2024-01-01',0,1,11.6,78.1,1,0,'Active')"
+    )
+    conn.execute(
+        "INSERT INTO outlets VALUES ('O_LOW','Low','General Trade','Salem','Owner','9999999998',1,'2024-01-01',0,1,11.6,78.1,1,0,'Active')"
+    )
+    conn.execute(
+        "INSERT INTO outlet_metrics VALUES ('O_HIGH','2026-07',0,500000,0,5,NULL,300000,4,1,'Lapsing',1500000,0.90)"
+    )
+    conn.execute(
+        "INSERT INTO outlet_metrics VALUES ('O_LOW','2026-07',50000,50000,1,1,0.0,50000,6,0,'Active',300000,0.30)"
+    )
     r_high = score_outlet(conn, "O_HIGH", "2026-08-01")
     r_low = score_outlet(conn, "O_LOW", "2026-08-01")
     assert r_high.score > r_low.score
@@ -154,11 +162,21 @@ def test_lapsing_high_value_outranks_stable_low_value() -> None:
 def test_outlet_visited_yesterday_excluded_from_beat() -> None:
     conn = _make_synthetic_db()
     conn.execute("INSERT INTO bdms VALUES ('B1','Rep','Salem')")
-    conn.execute("INSERT INTO outlets VALUES ('O1','One','General Trade','Salem','Owner','9999999999',1,'2024-01-01',0,1,11.6,78.1,1,0,'Active')")
-    conn.execute("INSERT INTO outlets VALUES ('O2','Two','General Trade','Salem','Owner','9999999998',1,'2024-01-01',0,1,11.61,78.11,1,0,'Active')")
-    conn.execute("INSERT INTO outlet_metrics VALUES ('O1','2026-07',500000,500000,5,5,0.0,500000,6,0,'Active',3000000,0.95)")
-    conn.execute("INSERT INTO outlet_metrics VALUES ('O2','2026-07',100000,100000,1,1,0.0,100000,6,0,'Active',600000,0.60)")
-    conn.execute("INSERT INTO visits VALUES ('V1','B1','Rep','O1','One','2026-07-31','10:00',20,'Routine','discussed scheme',0)")
+    conn.execute(
+        "INSERT INTO outlets VALUES ('O1','One','General Trade','Salem','Owner','9999999999',1,'2024-01-01',0,1,11.6,78.1,1,0,'Active')"
+    )
+    conn.execute(
+        "INSERT INTO outlets VALUES ('O2','Two','General Trade','Salem','Owner','9999999998',1,'2024-01-01',0,1,11.61,78.11,1,0,'Active')"
+    )
+    conn.execute(
+        "INSERT INTO outlet_metrics VALUES ('O1','2026-07',500000,500000,5,5,0.0,500000,6,0,'Active',3000000,0.95)"
+    )
+    conn.execute(
+        "INSERT INTO outlet_metrics VALUES ('O2','2026-07',100000,100000,1,1,0.0,100000,6,0,'Active',600000,0.60)"
+    )
+    conn.execute(
+        "INSERT INTO visits VALUES ('V1','B1','Rep','O1','One','2026-07-31','10:00',20,'Routine','discussed scheme',0)"
+    )
     stops = plan_beat(conn, "B1", date="2026-08-01", size=5)
     codes = [s["outlet_code"] for s in stops]
     assert "O1" not in codes
@@ -217,12 +235,24 @@ def test_plan_beat_neighbour_adjacency_and_warning() -> None:
     conn = _make_synthetic_db()
     conn.execute("INSERT INTO bdms VALUES ('B1','Rep','Salem')")
     # 3 outlets: O1 and O3 are neighbours, O2 is slightly closer to O1 than O3 is
-    conn.execute("INSERT INTO outlets VALUES ('O1','One','General Trade','Salem','Owner','9999999991',1,'2024-01-01',0,1,11.600,78.100,1,0,'Active')")
-    conn.execute("INSERT INTO outlets VALUES ('O2','Two','General Trade','Salem','Owner','9999999992',1,'2024-01-01',0,1,11.605,78.105,1,0,'Active')")
-    conn.execute("INSERT INTO outlets VALUES ('O3','One Branch','General Trade','Salem','Owner','9999999993',1,'2024-01-01',0,1,11.620,78.120,1,0,'Active')")
-    conn.execute("INSERT INTO outlet_metrics VALUES ('O1','2026-07',500000,500000,5,5,0.0,500000,6,0,'Active',3000000,0.95)")
-    conn.execute("INSERT INTO outlet_metrics VALUES ('O2','2026-07',300000,300000,3,3,0.0,300000,6,0,'Active',1800000,0.85)")
-    conn.execute("INSERT INTO outlet_metrics VALUES ('O3','2026-07',200000,200000,2,2,0.0,200000,6,0,'Active',1200000,0.75)")
+    conn.execute(
+        "INSERT INTO outlets VALUES ('O1','One','General Trade','Salem','Owner','9999999991',1,'2024-01-01',0,1,11.600,78.100,1,0,'Active')"
+    )
+    conn.execute(
+        "INSERT INTO outlets VALUES ('O2','Two','General Trade','Salem','Owner','9999999992',1,'2024-01-01',0,1,11.605,78.105,1,0,'Active')"
+    )
+    conn.execute(
+        "INSERT INTO outlets VALUES ('O3','One Branch','General Trade','Salem','Owner','9999999993',1,'2024-01-01',0,1,11.620,78.120,1,0,'Active')"
+    )
+    conn.execute(
+        "INSERT INTO outlet_metrics VALUES ('O1','2026-07',500000,500000,5,5,0.0,500000,6,0,'Active',3000000,0.95)"
+    )
+    conn.execute(
+        "INSERT INTO outlet_metrics VALUES ('O2','2026-07',300000,300000,3,3,0.0,300000,6,0,'Active',1800000,0.85)"
+    )
+    conn.execute(
+        "INSERT INTO outlet_metrics VALUES ('O3','2026-07',200000,200000,2,2,0.0,200000,6,0,'Active',1200000,0.75)"
+    )
     conn.execute("INSERT INTO outlet_neighbours VALUES ('O1','O3',10.0,'same_name_town')")
 
     stops = plan_beat(conn, "B1", date="2026-08-01", size=3)

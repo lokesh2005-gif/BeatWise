@@ -49,9 +49,8 @@ def outlet_snapshot(
     # Status conflict check
     rec_status = data["recorded_status"]
     b_state = data["billing_state"]
-    status_conflict = (
-        (rec_status in ("Inactive", "Dormant", "Hold") and b_state == "Active")
-        or (rec_status == "Active" and b_state in ("Never billed", "Dormant"))
+    status_conflict = (rec_status in ("Inactive", "Dormant", "Hold") and b_state == "Active") or (
+        rec_status == "Active" and b_state in ("Never billed", "Dormant")
     )
 
     # 6-month sparkline
@@ -60,13 +59,8 @@ def outlet_snapshot(
         (outlet_code,),
     ).fetchall()
     by_month = {r["month"]: dict(r) for r in billing_rows}
-    all_months = [
-        r[0] for r in conn.execute("SELECT DISTINCT month FROM billing ORDER BY month").fetchall()
-    ]
-    sparkline = [
-        by_month.get(m, {"month": m, "units": 0, "value": 0, "billed": 0})
-        for m in all_months
-    ]
+    all_months = [r[0] for r in conn.execute("SELECT DISTINCT month FROM billing ORDER BY month").fetchall()]
+    sparkline = [by_month.get(m, {"month": m, "units": 0, "value": 0, "billed": 0}) for m in all_months]
 
     last_val = int(data["last_month_value"] or 0)
     prev_val = int(data["prev_month_value"] or 0)

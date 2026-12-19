@@ -30,6 +30,13 @@ if not logger.handlers:
 def create_app(db_path: str | Path | None = None) -> FastAPI:
     """Create and configure the BeatWise FastAPI application."""
     resolved_db = get_db_path(db_path)
+    if db_path is None and not resolved_db.exists():
+        raw_dir = Path(__file__).resolve().parents[2] / "data" / "raw"
+        if (raw_dir / "outlets.csv").exists():
+            from scripts.build_db import build_all
+
+            logger.info("Database %s not found; building from data/raw/...", resolved_db)
+            build_all(raw_dir=raw_dir, processed_dir=resolved_db.parent)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):

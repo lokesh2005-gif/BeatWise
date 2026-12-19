@@ -71,7 +71,11 @@ def seed_demo_visits(conn: sqlite3.Connection, seed: int = 42) -> int:
             else "ok"
         )
         ci_iso = checkin_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-        comp_iso = (checkin_utc + timedelta(seconds=duration_sec)).strftime("%Y-%m-%dT%H:%M:%SZ") if duration_sec is not None else None
+        comp_iso = (
+            (checkin_utc + timedelta(seconds=duration_sec)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if duration_sec is not None
+            else None
+        )
         is_attempt = 1 if outcome in ("shop_closed", "owner_unavailable") else 0
         units = rng.randint(2, 12) if outcome == "ordered" else None
         val = units * 115000 if units else None
@@ -150,40 +154,172 @@ def seed_demo_visits(conn: sqlite3.Connection, seed: int = 42) -> int:
     # 2. Deliberate edge cases (12 visits -> 120 total)
     # (a) Madurai neighbour cluster: OA0099 unconfirmed (verified_ambiguous) & confirmed (verified)
     oa99 = conn.execute("SELECT latitude, longitude FROM outlets WHERE outlet_code = 'OA0099'").fetchone()
-    insert_visit("demo-edge-nb-unconf", "BDM002", "OA0099", datetime(2026, 8, 1, 5, 0, tzinfo=timezone.utc), float(oa99["latitude"]), float(oa99["longitude"]), 10.0, 420, "ordered", neighbour_confirmed=0)
-    insert_visit("demo-edge-nb-conf", "BDM002", "OA0099", datetime(2026, 8, 1, 6, 0, tzinfo=timezone.utc), float(oa99["latitude"]), float(oa99["longitude"]), 10.0, 480, "ordered", confirmed_code="OA0818", neighbour_confirmed=1)
+    insert_visit(
+        "demo-edge-nb-unconf",
+        "BDM002",
+        "OA0099",
+        datetime(2026, 8, 1, 5, 0, tzinfo=timezone.utc),
+        float(oa99["latitude"]),
+        float(oa99["longitude"]),
+        10.0,
+        420,
+        "ordered",
+        neighbour_confirmed=0,
+    )
+    insert_visit(
+        "demo-edge-nb-conf",
+        "BDM002",
+        "OA0099",
+        datetime(2026, 8, 1, 6, 0, tzinfo=timezone.utc),
+        float(oa99["latitude"]),
+        float(oa99["longitude"]),
+        10.0,
+        480,
+        "ordered",
+        confirmed_code="OA0818",
+        neighbour_confirmed=1,
+    )
 
     # (b) Far check-in with BDM reason
     oa215 = conn.execute("SELECT latitude, longitude FROM outlets WHERE outlet_code = 'OA0215'").fetchone()
-    insert_visit("demo-edge-far", "BDM002", "OA0215", datetime(2026, 8, 1, 7, 0, tzinfo=timezone.utc), float(oa215["latitude"]) + 0.006, float(oa215["longitude"]), 15.0, 360, "will_order_later", bdm_reason_pair=("location_far", "GPS drifted inside basement showroom"))
+    insert_visit(
+        "demo-edge-far",
+        "BDM002",
+        "OA0215",
+        datetime(2026, 8, 1, 7, 0, tzinfo=timezone.utc),
+        float(oa215["latitude"]) + 0.006,
+        float(oa215["longitude"]),
+        15.0,
+        360,
+        "will_order_later",
+        bdm_reason_pair=("location_far", "GPS drifted inside basement showroom"),
+    )
 
     # (c) No-GPS-on-file outlet
-    no_gps = conn.execute("SELECT outlet_code FROM outlets WHERE town = 'Chennai' AND has_gps = 0 LIMIT 1").fetchone()["outlet_code"]
-    insert_visit("demo-edge-nogps", "BDM001", no_gps, datetime(2026, 8, 1, 5, 30, tzinfo=timezone.utc), 13.08, 80.27, 15.0, 300, "collected_payment")
+    no_gps = conn.execute("SELECT outlet_code FROM outlets WHERE town = 'Chennai' AND has_gps = 0 LIMIT 1").fetchone()[
+        "outlet_code"
+    ]
+    insert_visit(
+        "demo-edge-nogps",
+        "BDM001",
+        no_gps,
+        datetime(2026, 8, 1, 5, 30, tzinfo=timezone.utc),
+        13.08,
+        80.27,
+        15.0,
+        300,
+        "collected_payment",
+    )
 
     # (d) 3 shop-closed attempts at same outlet (triggers attempt_pattern)
     oa151 = conn.execute("SELECT latitude, longitude FROM outlets WHERE outlet_code = 'OA0151'").fetchone()
     for k in range(3):
-        insert_visit(f"demo-edge-attempt-{k}", "BDM002", "OA0151", datetime(2026, 7, 29 + k, 5, 0, tzinfo=timezone.utc), float(oa151["latitude"]), float(oa151["longitude"]), 15.0, 120, "shop_closed", answer_checklist=False)
+        insert_visit(
+            f"demo-edge-attempt-{k}",
+            "BDM002",
+            "OA0151",
+            datetime(2026, 7, 29 + k, 5, 0, tzinfo=timezone.utc),
+            float(oa151["latitude"]),
+            float(oa151["longitude"]),
+            15.0,
+            120,
+            "shop_closed",
+            answer_checklist=False,
+        )
 
     # (e) Impossible travel pair for BDM003 (2 outlets >5 km apart within 2 mins)
-    k_outlets = conn.execute("SELECT outlet_code, latitude, longitude FROM outlets WHERE town = 'Karur' AND has_gps = 1 LIMIT 2").fetchall()
-    insert_visit("demo-edge-travel-1", "BDM003", k_outlets[0]["outlet_code"], datetime(2026, 8, 1, 8, 0, tzinfo=timezone.utc), float(k_outlets[0]["latitude"]), float(k_outlets[0]["longitude"]), 12.0, 300, "no_action")
-    insert_visit("demo-edge-travel-2", "BDM003", k_outlets[1]["outlet_code"], datetime(2026, 8, 1, 8, 2, tzinfo=timezone.utc), float(k_outlets[1]["latitude"]) + 0.05, float(k_outlets[1]["longitude"]), 12.0, 300, "no_action")
+    k_outlets = conn.execute(
+        "SELECT outlet_code, latitude, longitude FROM outlets WHERE town = 'Karur' AND has_gps = 1 LIMIT 2"
+    ).fetchall()
+    insert_visit(
+        "demo-edge-travel-1",
+        "BDM003",
+        k_outlets[0]["outlet_code"],
+        datetime(2026, 8, 1, 8, 0, tzinfo=timezone.utc),
+        float(k_outlets[0]["latitude"]),
+        float(k_outlets[0]["longitude"]),
+        12.0,
+        300,
+        "no_action",
+    )
+    insert_visit(
+        "demo-edge-travel-2",
+        "BDM003",
+        k_outlets[1]["outlet_code"],
+        datetime(2026, 8, 1, 8, 2, tzinfo=timezone.utc),
+        float(k_outlets[1]["latitude"]) + 0.05,
+        float(k_outlets[1]["longitude"]),
+        12.0,
+        300,
+        "no_action",
+    )
 
     # (f) Too-short conversation (<60s with order)
-    insert_visit("demo-edge-short", "BDM008", conn.execute("SELECT outlet_code FROM outlets WHERE town = 'Coimbatore' AND has_gps = 1 LIMIT 1").fetchone()[0], datetime(2026, 8, 1, 5, 0, tzinfo=timezone.utc), 11.0168, 76.9558, 15.0, 35, "ordered")
+    insert_visit(
+        "demo-edge-short",
+        "BDM008",
+        conn.execute("SELECT outlet_code FROM outlets WHERE town = 'Coimbatore' AND has_gps = 1 LIMIT 1").fetchone()[0],
+        datetime(2026, 8, 1, 5, 0, tzinfo=timezone.utc),
+        11.0168,
+        76.9558,
+        15.0,
+        35,
+        "ordered",
+    )
 
     # (g) Repeated coordinates at 2 distant outlets
-    c_outlets = conn.execute("SELECT outlet_code, latitude, longitude FROM outlets WHERE town = 'Chennai' AND has_gps = 1 LIMIT 2").fetchall()
-    insert_visit("demo-edge-rep-1", "BDM001", c_outlets[0]["outlet_code"], datetime(2026, 7, 27, 5, 0, tzinfo=timezone.utc), 13.08271, 80.27071, 15.0, 300, "no_action")
-    insert_visit("demo-edge-rep-2", "BDM001", c_outlets[1]["outlet_code"], datetime(2026, 7, 27, 6, 0, tzinfo=timezone.utc), 13.08271, 80.27071, 15.0, 300, "no_action")
+    c_outlets = conn.execute(
+        "SELECT outlet_code, latitude, longitude FROM outlets WHERE town = 'Chennai' AND has_gps = 1 LIMIT 2"
+    ).fetchall()
+    insert_visit(
+        "demo-edge-rep-1",
+        "BDM001",
+        c_outlets[0]["outlet_code"],
+        datetime(2026, 7, 27, 5, 0, tzinfo=timezone.utc),
+        13.08271,
+        80.27071,
+        15.0,
+        300,
+        "no_action",
+    )
+    insert_visit(
+        "demo-edge-rep-2",
+        "BDM001",
+        c_outlets[1]["outlet_code"],
+        datetime(2026, 7, 27, 6, 0, tzinfo=timezone.utc),
+        13.08271,
+        80.27071,
+        15.0,
+        300,
+        "no_action",
+    )
 
     # (h) Odd-hour check-in (07:15 IST = 01:45 UTC)
-    insert_visit("demo-edge-odd", "BDM003", k_outlets[0]["outlet_code"], datetime(2026, 8, 1, 1, 45, tzinfo=timezone.utc), float(k_outlets[0]["latitude"]), float(k_outlets[0]["longitude"]), 15.0, 300, "no_action")
+    insert_visit(
+        "demo-edge-odd",
+        "BDM003",
+        k_outlets[0]["outlet_code"],
+        datetime(2026, 8, 1, 1, 45, tzinfo=timezone.utc),
+        float(k_outlets[0]["latitude"]),
+        float(k_outlets[0]["longitude"]),
+        15.0,
+        300,
+        "no_action",
+    )
 
     # (i) Open visit left > 4 hours
-    insert_visit("demo-edge-open", "BDM008", conn.execute("SELECT outlet_code FROM outlets WHERE town = 'Coimbatore' AND has_gps = 1 LIMIT 1").fetchone()[0], datetime(2026, 8, 1, 4, 0, tzinfo=timezone.utc), 11.0168, 76.9558, 15.0, None, None, answer_checklist=False)
+    insert_visit(
+        "demo-edge-open",
+        "BDM008",
+        conn.execute("SELECT outlet_code FROM outlets WHERE town = 'Coimbatore' AND has_gps = 1 LIMIT 1").fetchone()[0],
+        datetime(2026, 8, 1, 4, 0, tzinfo=timezone.utc),
+        11.0168,
+        76.9558,
+        15.0,
+        None,
+        None,
+        answer_checklist=False,
+    )
 
     # Recompute all so cross-visit flags (attempt_pattern, impossible_travel, repeated_coordinates) reflect full set
     from src.domain.trust import recompute_all_trust

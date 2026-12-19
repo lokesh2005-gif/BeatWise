@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from typing import Any
 
 from src.domain.config import BeatConfig, DEFAULT_CONFIG
 from src.domain.visits import days_since_effective_visit
@@ -66,10 +65,7 @@ def _territory_value_percentiles(
     ).fetchall()
     if not rows:
         return {}
-    blended = [
-        (r[0], 0.6 * float(r[1] or 0.0) + 0.4 * float(r[2] or 0.0))
-        for r in rows
-    ]
+    blended = [(r[0], 0.6 * float(r[1] or 0.0) + 0.4 * float(r[2] or 0.0)) for r in rows]
     n = len(blended)
     sorted_vals = sorted(v for _, v in blended)
     # Use average rank for ties, normalized to [0, 1]
@@ -155,9 +151,7 @@ def score_outlet(
         # Scale from 50% to 100% of weight_risk based on severity
         severity = min(1.0, abs(float(mom)) / 80.0)
         risk_score = config.weight_risk * (0.5 + 0.4 * severity)
-        reasons.append(
-            f"Billing dropped {float(mom):.0f}% MoM ({_fmt_inr(prev_val)} -> {_fmt_inr(last_val)})"
-        )
+        reasons.append(f"Billing dropped {float(mom):.0f}% MoM ({_fmt_inr(prev_val)} -> {_fmt_inr(last_val)})")
     elif months_billed >= 4 and last_val == 0:
         risk_score = max(risk_score, config.weight_risk * 0.85)
         reasons.append(f"Regular biller ({months_billed}/6 months) with Rs 0 in latest month")
@@ -188,7 +182,9 @@ def score_outlet(
     recently_visited = days_since is not None and days_since <= config.recent_effective_cooldown_days
     if recently_visited:
         penalty += config.penalty_recent_effective
-        reasons.append(f"Visited effectively {days_since}d ago (within {config.recent_effective_cooldown_days}d cooldown)")
+        reasons.append(
+            f"Visited effectively {days_since}d ago (within {config.recent_effective_cooldown_days}d cooldown)"
+        )
 
     is_reactivation = b_state in ("Never billed", "Dormant")
     if is_reactivation and data["recorded_status"] in ("Inactive", "Dormant"):
@@ -235,8 +231,5 @@ def score_territory(
         (territory,),
     ).fetchall()
     cache: dict[str, dict[str, float]] = {}
-    results = [
-        score_outlet(conn, r[0], as_of=as_of, config=config, territory_pct_cache=cache)
-        for r in rows
-    ]
+    results = [score_outlet(conn, r[0], as_of=as_of, config=config, territory_pct_cache=cache) for r in rows]
     return sorted(results, key=lambda x: (-x.score, x.outlet_code))

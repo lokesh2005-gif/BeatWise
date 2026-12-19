@@ -62,9 +62,7 @@ def checklist_for(
             f"Latest {last_u} units ({_fmt_inr(perf['last_month_value'])}), {sign}{mom:.0f}% MoM"
         )
     else:
-        review_hint = (
-            f"Prev {prev_u} units -> Latest {last_u} units ({_fmt_inr(perf['last_month_value'])})"
-        )
+        review_hint = f"Prev {prev_u} units -> Latest {last_u} units ({_fmt_inr(perf['last_month_value'])})"
 
     if outlet_type in ("Mobile Specialist", "Premium Reseller") and asp_last is not None:
         if asp_prev is not None and asp_chg is not None:

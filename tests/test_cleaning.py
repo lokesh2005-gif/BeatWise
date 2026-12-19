@@ -222,10 +222,7 @@ def test_idempotency(tmp_path: Path) -> None:
 def test_sqlite_indexes_present(built_workspace: dict) -> None:
     conn = sqlite3.connect(built_workspace["processed"] / "app.db")
     try:
-        indexes = {
-            row[0]
-            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'").fetchall()
-        }
+        indexes = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'").fetchall()}
         assert {
             "idx_visits_outlet",
             "idx_visits_bdm_date",

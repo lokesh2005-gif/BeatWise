@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 import re
 from datetime import datetime
-from typing import Iterable
 
 import numpy as np
 import pandas as pd
@@ -174,9 +173,7 @@ def clean_outlets(df_raw: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame()
     out["outlet_code"] = df["Outlet Code"].str.strip()
 
-    name_parsed = [
-        normalize_outlet_name(n, c) for n, c in zip(df["Outlet Name"], out["outlet_code"])
-    ]
+    name_parsed = [normalize_outlet_name(n, c) for n, c in zip(df["Outlet Name"], out["outlet_code"])]
     out["outlet_name"] = [x[0] for x in name_parsed]
     out["outlet_name_raw"] = df["Outlet Name"]
     out["outlet_name_norm"] = [x[1] for x in name_parsed]
@@ -219,10 +216,7 @@ def clean_outlets(df_raw: pd.DataFrame) -> pd.DataFrame:
             med_lat = float(medians.loc[row.town, "latitude"])
             med_lon = float(medians.loc[row.town, "longitude"])
             d_km = haversine_m(row.latitude, row.longitude, med_lat, med_lon) / 1000.0
-            outside_tn = not (
-                TN_LAT_MIN <= row.latitude <= TN_LAT_MAX
-                and TN_LON_MIN <= row.longitude <= TN_LON_MAX
-            )
+            outside_tn = not (TN_LAT_MIN <= row.latitude <= TN_LAT_MAX and TN_LON_MIN <= row.longitude <= TN_LON_MAX)
             dists.append(round(d_km, 3))
             outliers.append(int(outside_tn or d_km > GPS_TOWN_OUTLIER_KM))
 
@@ -275,9 +269,7 @@ def detect_outlet_neighbours(outlets_clean: pd.DataFrame) -> pd.DataFrame:
 
     # 1. GPS proximity (exact_coords and within_50m)
     gps_rows = (
-        outlets_clean[outlets_clean["has_gps"] == 1][
-            ["outlet_code", "latitude", "longitude"]
-        ]
+        outlets_clean[outlets_clean["has_gps"] == 1][["outlet_code", "latitude", "longitude"]]
         .sort_values("outlet_code")
         .to_dict("records")
     )
@@ -295,9 +287,7 @@ def detect_outlet_neighbours(outlets_clean: pd.DataFrame) -> pd.DataFrame:
                     }
                 )
             else:
-                d = haversine_m(
-                    r1["latitude"], r1["longitude"], r2["latitude"], r2["longitude"]
-                )
+                d = haversine_m(r1["latitude"], r1["longitude"], r2["latitude"], r2["longitude"])
                 if d <= 50.0:
                     records.append(
                         {
@@ -309,10 +299,7 @@ def detect_outlet_neighbours(outlets_clean: pd.DataFrame) -> pd.DataFrame:
                     )
 
     # 2. Same normalized name + town
-    coord_lookup = {
-        r["outlet_code"]: (r["latitude"], r["longitude"])
-        for r in gps_rows
-    }
+    coord_lookup = {r["outlet_code"]: (r["latitude"], r["longitude"]) for r in gps_rows}
     named = outlets_clean[outlets_clean["outlet_name_norm"] != ""].sort_values("outlet_code")
     for (_, _), grp in named.groupby(["outlet_name_norm", "town"], sort=True):
         codes = grp["outlet_code"].tolist()
@@ -337,14 +324,8 @@ def detect_outlet_neighbours(outlets_clean: pd.DataFrame) -> pd.DataFrame:
                 )
 
     if not records:
-        return pd.DataFrame(
-            columns=["outlet_code", "neighbour_code", "distance_m", "reason"]
-        )
-    return (
-        pd.DataFrame(records)
-        .sort_values(["reason", "outlet_code", "neighbour_code"])
-        .reset_index(drop=True)
-    )
+        return pd.DataFrame(columns=["outlet_code", "neighbour_code", "distance_m", "reason"])
+    return pd.DataFrame(records).sort_values(["reason", "outlet_code", "neighbour_code"]).reset_index(drop=True)
 
 
 def _shift_month(ym: str, delta: int) -> str:
@@ -365,36 +346,27 @@ def compute_outlet_metrics(
     last_3m = [_shift_month(as_of_month, -i) for i in range(2, -1, -1)]
 
     b_win = billing_clean[billing_clean["month"].isin(window_months)]
-    val_piv = (
-        b_win.pivot_table(
-            index="outlet_code",
-            columns="month",
-            values="value",
-            aggfunc="sum",
-            fill_value=0,
-        )
-        .reindex(index=outlets_clean["outlet_code"], columns=window_months, fill_value=0)
-    )
-    unit_piv = (
-        b_win.pivot_table(
-            index="outlet_code",
-            columns="month",
-            values="units",
-            aggfunc="sum",
-            fill_value=0,
-        )
-        .reindex(index=outlets_clean["outlet_code"], columns=window_months, fill_value=0)
-    )
-    billed_piv = (
-        b_win.pivot_table(
-            index="outlet_code",
-            columns="month",
-            values="billed",
-            aggfunc="max",
-            fill_value=0,
-        )
-        .reindex(index=outlets_clean["outlet_code"], columns=window_months, fill_value=0)
-    )
+    val_piv = b_win.pivot_table(
+        index="outlet_code",
+        columns="month",
+        values="value",
+        aggfunc="sum",
+        fill_value=0,
+    ).reindex(index=outlets_clean["outlet_code"], columns=window_months, fill_value=0)
+    unit_piv = b_win.pivot_table(
+        index="outlet_code",
+        columns="month",
+        values="units",
+        aggfunc="sum",
+        fill_value=0,
+    ).reindex(index=outlets_clean["outlet_code"], columns=window_months, fill_value=0)
+    billed_piv = b_win.pivot_table(
+        index="outlet_code",
+        columns="month",
+        values="billed",
+        aggfunc="max",
+        fill_value=0,
+    ).reindex(index=outlets_clean["outlet_code"], columns=window_months, fill_value=0)
 
     rows = []
     for oc in outlets_clean["outlet_code"]:
@@ -402,11 +374,7 @@ def compute_outlet_metrics(
         prev_val = int(val_piv.loc[oc, prev_month])
         last_units = int(unit_piv.loc[oc, as_of_month])
         prev_units = int(unit_piv.loc[oc, prev_month])
-        mom_pct = (
-            round(((last_val - prev_val) / prev_val) * 100.0, 2)
-            if prev_val > 0
-            else None
-        )
+        mom_pct = round(((last_val - prev_val) / prev_val) * 100.0, 2) if prev_val > 0 else None
         avg_3m = round(float(val_piv.loc[oc, last_3m].mean()), 2)
         months_billed = int(billed_piv.loc[oc, window_months].sum())
         total_6m = int(val_piv.loc[oc, window_months].sum())
@@ -446,9 +414,7 @@ def compute_outlet_metrics(
 
     metrics = pd.DataFrame(rows)
     metrics["months_since_last_bill"] = metrics["months_since_last_bill"].astype("Int64")
-    metrics["value_rank_pct"] = (
-        metrics["total_6m_value"].rank(method="average", pct=True).round(4)
-    )
+    metrics["value_rank_pct"] = metrics["total_6m_value"].rank(method="average", pct=True).round(4)
     return metrics.sort_values("outlet_code").reset_index(drop=True)
 
 
@@ -464,9 +430,7 @@ def clean_visits(
     outlet_towns = dict(zip(outlets_clean["outlet_code"], outlets_clean["town"]))
     bdm_terrs = dict(zip(bdms_clean["bdm_code"], bdms_clean["territory"]))
     bdm_names = dict(zip(bdms_clean["bdm_code"], bdms_clean["name"]))
-    never_billed_set = set(
-        outlet_metrics[outlet_metrics["billing_state"] == "Never billed"]["outlet_code"]
-    )
+    never_billed_set = set(outlet_metrics[outlet_metrics["billing_state"] == "Never billed"]["outlet_code"])
 
     out = pd.DataFrame()
     out["visit_id"] = df["Visit ID"].str.strip()
@@ -482,25 +446,19 @@ def clean_visits(
         raise ValueError(f"Visits reference unknown BDMs: {sorted(missing_bdms)[:5]}")
 
     # Check BDM name consistency
-    out["bdm_name_mismatch"] = (
-        out["bdm_code"].map(bdm_names) != out["bdm_name"]
-    ).astype(int)
+    out["bdm_name_mismatch"] = (out["bdm_code"].map(bdm_names) != out["bdm_name"]).astype(int)
 
     raw_oname = df["Outlet Name"].str.strip()
     out["outlet_name_raw"] = df["Outlet Name"]
     out["outlet_name_filled"] = (raw_oname == "").astype(int)
-    out["outlet_name"] = np.where(
-        raw_oname == "", out["outlet_code"].map(outlet_names), raw_oname
-    )
+    out["outlet_name"] = np.where(raw_oname == "", out["outlet_code"].map(outlet_names), raw_oname)
 
     out["visit_date"] = df["Visit Date"].apply(parse_date_iso)
     out["visit_date_raw"] = df["Visit Date"]
 
     ci = df["Check In"].str.strip()
     out["check_in"] = ci.replace("", None)
-    out["duration_mins"] = pd.to_numeric(
-        df["Duration (mins)"].str.strip(), errors="coerce"
-    ).astype("Int64")
+    out["duration_mins"] = pd.to_numeric(df["Duration (mins)"].str.strip(), errors="coerce").astype("Int64")
 
     out["purpose"] = df["Purpose"].apply(clean_purpose)
     out["purpose_raw"] = df["Purpose"]
@@ -513,29 +471,20 @@ def clean_visits(
     vdt = pd.to_datetime(out["visit_date"])
     out["sunday_visit"] = (vdt.dt.dayofweek == 6).astype(int)
 
-    out["out_of_territory"] = (
-        out["outlet_code"].map(outlet_towns) != out["bdm_code"].map(bdm_terrs)
-    ).astype(int)
+    out["out_of_territory"] = (out["outlet_code"].map(outlet_towns) != out["bdm_code"].map(bdm_terrs)).astype(int)
 
     rem_lower = out["remarks"].str.lower()
-    out["closed_but_long"] = (
-        (rem_lower == "shop closed") & (out["duration_mins"].fillna(-1) >= 20)
-    ).astype(int)
+    out["closed_but_long"] = ((rem_lower == "shop closed") & (out["duration_mins"].fillna(-1) >= 20)).astype(int)
 
     out["purpose_remark_conflict"] = (
-        out["purpose"].isin(["Order", "Collection"])
-        & rem_lower.isin(["shop closed", "owner not available"])
+        out["purpose"].isin(["Order", "Collection"]) & rem_lower.isin(["shop closed", "owner not available"])
     ).astype(int)
 
-    out["same_outlet_same_day"] = out.duplicated(
-        subset=["outlet_code", "visit_date"], keep=False
-    ).astype(int)
+    out["same_outlet_same_day"] = out.duplicated(subset=["outlet_code", "visit_date"], keep=False).astype(int)
 
     has_ci = out["check_in"].notna()
     same_min = pd.Series(False, index=out.index)
-    same_min.loc[has_ci] = out.loc[has_ci].duplicated(
-        subset=["bdm_code", "visit_date", "check_in"], keep=False
-    )
+    same_min.loc[has_ci] = out.loc[has_ci].duplicated(subset=["bdm_code", "visit_date", "check_in"], keep=False)
     out["same_bdm_same_minute"] = same_min.astype(int)
 
     out["outlet_never_billed"] = out["outlet_code"].isin(never_billed_set).astype(int)
@@ -554,9 +503,7 @@ def clean_visits(
     out["flag_count"] = out[behavioral_flags + ["no_gps_evidence"]].sum(axis=1)
     # 100 base - 10 for missing GPS evidence - 15 per behavioral/data flag (clamped 0..100)
     behavioral_sum = out[behavioral_flags].sum(axis=1)
-    out["integrity_score"] = (100 - 10 * out["no_gps_evidence"] - 15 * behavioral_sum).clip(
-        lower=0, upper=100
-    )
+    out["integrity_score"] = (100 - 10 * out["no_gps_evidence"] - 15 * behavioral_sum).clip(lower=0, upper=100)
 
     return out.sort_values("visit_id").reset_index(drop=True)
 
@@ -686,8 +633,4 @@ def build_data_issues(
 
     if not issues:
         return pd.DataFrame(columns=["entity", "entity_id", "issue_type", "detail", "severity"])
-    return (
-        pd.DataFrame(issues)
-        .sort_values(["entity", "entity_id", "issue_type"])
-        .reset_index(drop=True)
-    )
+    return pd.DataFrame(issues).sort_values(["entity", "entity_id", "issue_type"]).reset_index(drop=True)

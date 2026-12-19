@@ -36,10 +36,7 @@ def main() -> None:
 
     print(f"Outlet Card: {ident['outlet_code']} — {ident['name']}")
     print("=" * 78)
-    print(
-        f"Type: {ident['type']} | Town: {ident['town']} | Owner: {ident['owner']} | "
-        f"Phone: {ident['phone'] or 'N/A'}"
-    )
+    print(f"Type: {ident['type']} | Town: {ident['town']} | Owner: {ident['owner']} | Phone: {ident['phone'] or 'N/A'}")
     credit_str = "COD" if ident["is_cod"] else f"{ident['credit_days']} days"
     print(
         f"Credit: {credit_str} | Onboarded: {ident['onboarded_date']} | "
@@ -62,15 +59,15 @@ def main() -> None:
     print("Relationship:")
     lv = rel["last_effective_visit"]
     lv_str = f"{lv['visit_date']} ({lv['purpose']}: {lv['remarks'] or 'no remarks'})" if lv else "None"
-    print(
-        f"  Last effective visit: {lv_str} ({rel['days_since_effective_visit']}d ago)"
-    )
+    print(f"  Last effective visit: {lv_str} ({rel['days_since_effective_visit']}d ago)")
     print(
         f"  Visits 30d/90d: {rel['visits_last_30d']}/{rel['visits_last_90d']} | "
         f"Recent failed attempts (30d): {len(rel['recent_failed_attempts'])}"
     )
     if ctx["neighbours"]:
-        print("  Neighbours: " + ", ".join(f"{n['outlet_code']} ({n['name']}, {n['reason']})" for n in ctx["neighbours"]))
+        print(
+            "  Neighbours: " + ", ".join(f"{n['outlet_code']} ({n['name']}, {n['reason']})" for n in ctx["neighbours"])
+        )
     if ctx["data_warnings"]:
         print("  Warnings: " + ", ".join(ctx["data_warnings"]))
 

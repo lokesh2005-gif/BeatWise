@@ -24,9 +24,7 @@ def main() -> None:
 
     conn = sqlite3.connect(ROOT / "data" / "processed" / "app.db")
     try:
-        bdm = conn.execute(
-            "SELECT name, territory FROM bdms WHERE bdm_code = ?", (args.bdm_code,)
-        ).fetchone()
+        bdm = conn.execute("SELECT name, territory FROM bdms WHERE bdm_code = ?", (args.bdm_code,)).fetchone()
         if not bdm:
             raise SystemExit(f"Unknown BDM code: {args.bdm_code}")
         stops = plan_beat(conn, args.bdm_code, date=args.date, size=args.size)

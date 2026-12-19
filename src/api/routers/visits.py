@@ -282,9 +282,7 @@ def complete_visit(
             )
         resp = _serialize_visit(visit)
         resp["idempotent_replay"] = True
-        resp["responses"] = [
-            {"item_id": k, "value": json.loads(v)} for k, v in sorted(existing_answers.items())
-        ]
+        resp["responses"] = [{"item_id": k, "value": json.loads(v)} for k, v in sorted(existing_answers.items())]
         return resp
 
     now_iso = to_iso_utc(now)

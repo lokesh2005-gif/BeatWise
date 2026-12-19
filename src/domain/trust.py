@@ -313,13 +313,19 @@ def evaluate_visit_trust(
         this_dt = _parse_utc(v["checkin_at"])
 
         # Filter to same IST day
-        same_day = [
-            r for r in other_rows if _to_ist(r["checkin_at"]).strftime("%Y-%m-%d") == day_str_ist
-        ]
+        same_day = [r for r in other_rows if _to_ist(r["checkin_at"]).strftime("%Y-%m-%d") == day_str_ist]
         # Check immediate predecessor/successor for impossible travel
         all_day = sorted(
             same_day
-            + [{"id": visit_id, "eff_code": effective_code, "checkin_at": v["checkin_at"], "checkin_lat": this_lat, "checkin_lon": this_lon}],
+            + [
+                {
+                    "id": visit_id,
+                    "eff_code": effective_code,
+                    "checkin_at": v["checkin_at"],
+                    "checkin_lat": this_lat,
+                    "checkin_lon": this_lon,
+                }
+            ],
             key=lambda x: (x["checkin_at"], x["id"]),
         )
         idx = next(i for i, x in enumerate(all_day) if x["id"] == visit_id)
@@ -337,7 +343,13 @@ def evaluate_visit_trust(
                         "impossible_travel",
                         "high",
                         f"Moved {round(d_m)} m from {other['eff_code']} in {int(round(dt_s / 60))} min ({round(speed_kmh)} km/h).",
-                        {"other_visit_id": other["id"], "other_outlet": other["eff_code"], "distance_m": round(d_m, 1), "elapsed_s": int(dt_s), "speed_kmh": round(speed_kmh, 1)},
+                        {
+                            "other_visit_id": other["id"],
+                            "other_outlet": other["eff_code"],
+                            "distance_m": round(d_m, 1),
+                            "elapsed_s": int(dt_s),
+                            "speed_kmh": round(speed_kmh, 1),
+                        },
                     )
                     break
 
@@ -363,7 +375,11 @@ def evaluate_visit_trust(
                             "repeated_coordinates",
                             "high",
                             f"Exact same GPS ({r_lat}, {r_lon}) reported at {r['eff_code']} ({round(outlet_sep)} m away).",
-                            {"other_visit_id": r["id"], "other_outlet": r["eff_code"], "outlet_separation_m": round(outlet_sep, 1)},
+                            {
+                                "other_visit_id": r["id"],
+                                "other_outlet": r["eff_code"],
+                                "outlet_separation_m": round(outlet_sep, 1),
+                            },
                         )
                         break
 
@@ -561,6 +577,9 @@ def manager_trust_summary(
     }
 
 
+_TIME_ALLOC_STATIC_CACHE: dict[tuple[str, int, int, int], dict[str, Any]] = {}
+
+
 def manager_time_allocation(
     conn: sqlite3.Connection,
     config: BeatConfig = DEFAULT_CONFIG,
@@ -590,31 +609,6 @@ def manager_time_allocation(
         pcts = {k: (round((v / n) * 100.0, 1) if enough and n > 0 else None) for k, v in counts.items()}
         return {"n": n, "enough_data": enough, "counts": counts, "pcts": pcts}
 
-    old_monthly = {}
-    for m in ("2026-05", "2026-06", "2026-07"):
-        codes = [
-            r[0]
-            for r in conn.execute(
-                "SELECT outlet_code FROM visits WHERE substr(visit_date, 1, 7) = ?", (m,)
-            ).fetchall()
-        ]
-        old_monthly[m] = _tier_dist(codes)
-
-    app_codes = [
-        r[0]
-        for r in conn.execute(
-            "SELECT COALESCE(confirmed_outlet_code, outlet_code) FROM app_visits"
-        ).fetchall()
-    ]
-    app_dist = _tier_dist(app_codes)
-
-    planner_codes: list[str] = []
-    for r in conn.execute("SELECT bdm_code FROM bdms ORDER BY bdm_code").fetchall():
-        stops = plan_beat(conn, r[0], date=config.as_of_date, size=config.default_beat_size, config=config)
-        planner_codes.extend(s["outlet_code"] for s in stops)
-    planner_dist = _tier_dist(planner_codes)
-
-    # Pearson correlation: visits per outlet vs 6m billing value
     def _corr(visit_codes: list[str]) -> float | None:
         if len(visit_codes) < config.min_sample_for_pct:
             return None
@@ -631,15 +625,45 @@ def manager_time_allocation(
         den_y = sum((y - my) ** 2 for y in ys) ** 0.5
         return round(num / (den_x * den_y), 4) if den_x > 0 and den_y > 0 else None
 
-    old_all = [r[0] for r in conn.execute("SELECT outlet_code FROM visits").fetchall()]
+    hist_visits_cnt = conn.execute("SELECT COUNT(*) FROM visits").fetchone()[0]
+    cache_key = (config.as_of_date, config.default_beat_size, len(outlet_tiers), int(hist_visits_cnt))
+    cached = _TIME_ALLOC_STATIC_CACHE.get(cache_key)
+    if cached is None:
+        old_monthly = {}
+        for m in ("2026-05", "2026-06", "2026-07"):
+            codes = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT outlet_code FROM visits WHERE substr(visit_date, 1, 7) = ?", (m,)
+                ).fetchall()
+            ]
+            old_monthly[m] = _tier_dist(codes)
+
+        planner_codes: list[str] = []
+        for r in conn.execute("SELECT bdm_code FROM bdms ORDER BY bdm_code").fetchall():
+            stops = plan_beat(conn, r[0], date=config.as_of_date, size=config.default_beat_size, config=config)
+            planner_codes.extend(s["outlet_code"] for s in stops)
+        planner_dist = _tier_dist(planner_codes)
+        old_all = [r[0] for r in conn.execute("SELECT outlet_code FROM visits").fetchall()]
+        cached = {
+            "old_log_monthly": old_monthly,
+            "planner_mix": planner_dist,
+            "old_corr": _corr(old_all),
+        }
+        _TIME_ALLOC_STATIC_CACHE[cache_key] = cached
+
+    app_codes = [
+        r[0] for r in conn.execute("SELECT COALESCE(confirmed_outlet_code, outlet_code) FROM app_visits").fetchall()
+    ]
+    app_dist = _tier_dist(app_codes)
 
     return {
         "min_sample": config.min_sample_for_pct,
-        "old_log_monthly": old_monthly,
+        "old_log_monthly": cached["old_log_monthly"],
         "app_visits": app_dist,
-        "planner_mix": planner_dist,
+        "planner_mix": cached["planner_mix"],
         "correlations": {
-            "old_log": _corr(old_all),
+            "old_log": cached["old_corr"],
             "app_visits": _corr(app_codes),
         },
     }
@@ -663,7 +687,6 @@ def manager_neighbour_clusters(conn: sqlite3.Connection) -> list[dict[str, Any]]
 
     clusters = []
     for r in rows:
-        pair = [r["outlet_code"], r["neighbour_code"]]
         stats = []
         for code, name in ((r["outlet_code"], r["name_1"]), (r["neighbour_code"], r["name_2"])):
             cnt_total = conn.execute(
