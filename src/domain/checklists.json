@@ -1,0 +1,167 @@
+{
+  "General Trade": {
+    "assumed": false,
+    "items": [
+      {
+        "id": "gt_review",
+        "title": "Review units and value",
+        "prompt": "Compare this month's units and billing value against last month with the owner.",
+        "response_type": "note",
+        "hint": ""
+      },
+      {
+        "id": "gt_blocker",
+        "title": "Identify main order blocker",
+        "prompt": "Ask what is holding back volume: margin, scheme awareness, stock, or credit limit.",
+        "response_type": "pick-one-of-options",
+        "options": ["Margin", "Scheme awareness", "Stock", "Credit limit", "No blocker"],
+        "hint": ""
+      },
+      {
+        "id": "gt_help",
+        "title": "Agree distributor support action",
+        "prompt": "Agree on scheme explanation or credit support we will provide this week.",
+        "response_type": "note",
+        "hint": "Confirm current scheme slab or COD/credit terms."
+      },
+      {
+        "id": "gt_collect",
+        "title": "Collect pending payment",
+        "prompt": "Confirm whether overdue or current invoice payment was collected today.",
+        "response_type": "yes/no",
+        "hint": "Check credit terms on outlet card before leaving."
+      },
+      {
+        "id": "gt_order",
+        "title": "Capture next order commitment",
+        "prompt": "Log the committed next order quantity (units) and expected order date.",
+        "response_type": "number",
+        "hint": "Confirm unit quantity and target delivery date."
+      }
+    ]
+  },
+  "Mobile Specialist": {
+    "assumed": false,
+    "items": [
+      {
+        "id": "ms_review",
+        "title": "Review volume and ASP trend",
+        "prompt": "Review units, value, and average selling price movement vs last month.",
+        "response_type": "note",
+        "hint": ""
+      },
+      {
+        "id": "ms_blocker",
+        "title": "Diagnose range or demand blocker",
+        "prompt": "Check what is limiting sell-out: latest model availability, allocation, or walk-in demand.",
+        "response_type": "pick-one-of-options",
+        "options": ["Latest model availability", "Allocation", "Walk-in demand", "Competitor pricing", "No blocker"],
+        "hint": ""
+      },
+      {
+        "id": "ms_help",
+        "title": "Agree launch or demo support",
+        "prompt": "Commit to launch support, demo units, or priority stock allocation.",
+        "response_type": "note",
+        "hint": "Note specific model or demo unit requested."
+      },
+      {
+        "id": "ms_collect",
+        "title": "Collect pending payment",
+        "prompt": "Confirm whether due payment was collected or scheduled.",
+        "response_type": "yes/no",
+        "hint": ""
+      },
+      {
+        "id": "ms_order",
+        "title": "Book order including new launches",
+        "prompt": "Record next order units including any new launch models.",
+        "response_type": "number",
+        "hint": "Include flagship/new-launch mix in the order."
+      }
+    ]
+  },
+  "Premium Reseller": {
+    "assumed": false,
+    "items": [
+      {
+        "id": "pr_review",
+        "title": "Review value and premium mix",
+        "prompt": "Review billing value and average selling price as a premium-mix signal vs last month.",
+        "response_type": "note",
+        "hint": ""
+      },
+      {
+        "id": "pr_blocker",
+        "title": "Check store experience blocker",
+        "prompt": "Identify what is holding back premium sell-through: display, staff training, or financing.",
+        "response_type": "pick-one-of-options",
+        "options": ["Display standards", "Staff training", "Customer financing", "Stock mix", "No blocker"],
+        "hint": ""
+      },
+      {
+        "id": "pr_help",
+        "title": "Agree display or training support",
+        "prompt": "Agree on merchandising refresh, demo upkeep, or promoter training date.",
+        "response_type": "date",
+        "hint": "Set a concrete date for merchandising or training follow-up."
+      },
+      {
+        "id": "pr_collect",
+        "title": "Collect pending payment",
+        "prompt": "Confirm payment collection status against agreed credit terms.",
+        "response_type": "yes/no",
+        "hint": ""
+      },
+      {
+        "id": "pr_order",
+        "title": "Confirm next replenishment order",
+        "prompt": "Log next replenishment order units across premium tiers.",
+        "response_type": "number",
+        "hint": ""
+      }
+    ]
+  },
+  "Multi-Yard": {
+    "assumed": true,
+    "assumption_note": "assumed, needs confirmation",
+    "items": [
+      {
+        "id": "my_review",
+        "title": "Review performance per yard",
+        "prompt": "Review total billing vs last month and ask which selling point/yard is dragging.",
+        "response_type": "note",
+        "hint": ""
+      },
+      {
+        "id": "my_blocker",
+        "title": "Pinpoint yard-level blocker",
+        "prompt": "Identify the primary blocker at the lagging yard: stock transfer, staff, credit, or demand.",
+        "response_type": "pick-one-of-options",
+        "options": ["Yard stock imbalance", "Local demand", "Credit limit", "Staffing/focus", "No blocker"],
+        "hint": ""
+      },
+      {
+        "id": "my_help",
+        "title": "Agree yard-specific support",
+        "prompt": "Agree on stock split, scheme brief, or manager visit for the lagging yard.",
+        "response_type": "note",
+        "hint": ""
+      },
+      {
+        "id": "my_collect",
+        "title": "Collect pending payment",
+        "prompt": "Confirm consolidated payment collection across yards.",
+        "response_type": "yes/no",
+        "hint": ""
+      },
+      {
+        "id": "my_order",
+        "title": "Book order split per yard",
+        "prompt": "Record next order units and note the delivery split per yard.",
+        "response_type": "number",
+        "hint": "Specify yard-wise allocation in visit remarks."
+      }
+    ]
+  }
+}

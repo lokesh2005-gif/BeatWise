@@ -16,3 +16,18 @@
 3. **Test assertion bug in `test_as_of_month_logic`**:
    - *Initial mistake*: Asserted `pd.isna(mom_change_pct)` for an outlet with `prev_month_value = 50` and `last_month_value = 0`.
    - *Resolution*: Pytest caught that `mom_change_pct` is `-100.0` when `prev > 0` and `last == 0`, and `NULL` only when `prev == 0`. Fixed the assertion to `-100.0`.
+
+
+## Phase 2: Domain Logic, Checklists & Backtest
+
+### What Was Done
+- Built pure, SQLite-backed domain modules in `src/domain/`: `config.py`, `visits.py`, `priority.py`, `beat.py`, `snapshot.py`, `checklists.py` (+ `checklists.json`), and `backtest.py`.
+- Added CLI demo scripts `scripts/demo_beat.py` and `scripts/demo_outlet.py`, generated `reports/beat_backtest.md`, and wrote 34 domain tests in `tests/test_domain.py` (89 total tests).
+
+### Discrepancies & Corrections Encountered
+1. **Golden lapsing outlet `OA0815` in cooldown on `2026-08-01`**:
+   - *Initial expectation*: Asserted `score > 50.0` for `OA0815` (`BIG C INFOTECH`, Chennai, `Lapsing`) on `2026-08-01`.
+   - *Actual finding*: `OA0815` had an effective visit on `2026-07-29` (3 days before `2026-08-01`), triggering the 3-day cooldown penalty (`-40` pts, dropping its score to `14.9`).
+   - *Resolution*: Updated `test_golden_lapsing_outlet` to verify both the cooldown behavior on `2026-08-01` and the high priority (`> 50.0`) once outside cooldown on `2026-08-05`.
+2. **Backtest simulation `0.0%` Never-Billed share**:
+   - *Observation*: Under `REACTIVATION_SLOTS = 1`, the simulated planner achieved `100.0%` Tier A+B and `0.0%` Never-Billed across all 3 months because every territory had enough overdue Tier A/B/C outlets to fill all 8 beat slots before reaching Never-Billed outlets. Documented this clearly in `reports/beat_backtest.md` as a simulation talking point.

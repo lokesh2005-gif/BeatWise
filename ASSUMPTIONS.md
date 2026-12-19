@@ -12,3 +12,19 @@
 10. **MoM change is `NULL` when `prev_month_value == 0`**: Percentage month-over-month change is undefined when the prior month had zero billing, so it is stored as `NULL` rather than infinity or 0%.
 11. **`purpose_remark_conflict` covers both `Order` and `Collection`**: Visits with `Purpose` in `{Order, Collection}` and `Remarks` in `{shop closed, owner not available}` are flagged (174 total: 89 Order, 85 Collection) because neither transaction can complete at a closed shop.
 12. **Visit `integrity_score` formula**: Computed as `max(0, 100 - 10 * no_gps_evidence - 15 * sum(8 behavioral flags))`, giving clean historical visits `90` (reflecting missing GPS) and penalizing each behavioral anomaly by 15 points.
+
+
+## Phase 2: Domain Logic & Beat Planning Assumptions
+
+13. **Effective visit definition**: A visit is "effective" (a real conversation plausibly happened) if `Remarks` is neither `"shop closed"` nor `"owner not available"` and `odd_hour == 0` (configurable via `BeatConfig.failed_visit_remarks` and `exclude_odd_hour_from_effective`). Failed attempts do not reset the visit clock so the outlet is retried promptly.
+14. **Value tiers (`A`/`B`/`C`/`D`)**: Based on 6-month billing value rank percentile (`value_rank_pct`): `A` = top 20% (`>= 0.80`), `B` = next 30% (`0.50–0.799`), `C` = billed but bottom 50% (`< 0.50`), `D` = `Never billed` or `total_6m_value == 0`.
+15. **Target visit cadence**: Tier `A` = every `7` days, `B` = `14` days, `C` = `30` days, `D` = `60` days.
+16. **Priority scoring weights (0–100 scale)**:
+    - `Value at stake (35 pts)`: within-territory percentile of `0.6 * avg_3m_value + 0.4 * last_month_value`.
+    - `Risk (30 pts)`: `Lapsing` outlets score 70–100% of weight (scaled by territory value); `Active` outlets declining `<= -30%` MoM score 50–90% of weight; regular billers (`>= 4/6` months) with `Rs 0` in the latest month score 85%.
+    - `Overdue (25 pts)`: `days_since_effective / cadence_target` capped at `1.5x` (never-visited outlets receive full 25 pts).
+    - `Opportunity (10 pts)`: `Active` outlets growing `>= +15%` MoM receive 5–10 pts.
+    - `Penalties`: `-40` pts if effectively visited within the last `3` days (and hard-excluded from `plan_beat`), `-20` pts if `Never billed`/`Dormant` AND `recorded_status` is `Inactive`/`Dormant`.
+17. **Reactivation slot cap (`REACTIVATION_SLOTS = 1`)**: At most 1 `Never billed` or `Dormant` outlet is allowed per daily beat so BDMs focus on revenue-generating/lapsing accounts while keeping controlled reactivation coverage.
+18. **No outstanding balance or SKU/model data**: `billing-monthly.csv` only provides monthly `Units` and `Value` per outlet, with no invoice aging, credit balance, or SKU/model breakdown. Accordingly, the outlet card uses `ASP = Value / Units` as a product-mix proxy and does not fabricate receivables or SKU stockouts.
+19. **`Multi-Yard` checklist (`assumed, needs confirmation`)**: The dataset does not define `Multi-Yard`; we assume it represents an owner operating multiple selling points/yards under one code, so the checklist asks which yard is dragging and requests a yard-wise order split. Marked `assumed: true` in `src/domain/checklists.json`.
