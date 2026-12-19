@@ -111,3 +111,45 @@ export function renderSparklineSvg(sparkline) {
     ${labels}
   </svg>`;
 }
+
+export function formatLocationVerdict(locationStatus, distanceM) {
+  switch (locationStatus) {
+    case "verified":
+      return {
+        label: "Location verified",
+        tone: "ok",
+        detail: distanceM != null ? `Checked in ${Math.round(distanceM)} m from the shop.` : "Location verified.",
+      };
+    case "verified_ambiguous":
+      return {
+        label: "Confirm which shop",
+        tone: "warn",
+        detail: "Nearby shops share this location — tell us which one you are in to verify.",
+      };
+    case "unverified_far":
+      return {
+        label: "Could not verify (far)",
+        tone: "warn",
+        detail: `You seem to be ${Math.round(distanceM || 0)} m away. You can still continue.`,
+      };
+    case "unverified_no_gps_on_file":
+      return {
+        label: "No GPS on file for outlet",
+        tone: "neutral",
+        detail: "Our master data is missing coordinates for this shop — you can still continue.",
+      };
+    default:
+      return {
+        label: "Could not verify (no signal)",
+        tone: "neutral",
+        detail: "No accurate GPS signal — you can still continue.",
+      };
+  }
+}
+
+export function formatSamplePct(pct, n, minSample = 20) {
+  if (n < minSample || pct == null) {
+    return `Not enough data yet (n=${n})`;
+  }
+  return `${Number(pct).toFixed(1)}% (n=${n})`;
+}

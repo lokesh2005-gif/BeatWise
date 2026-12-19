@@ -268,7 +268,7 @@ export async function renderVisit({ headerEl, mainEl, bdm, visitId, onSyncUpdate
         };
 
         try {
-          const { queued } = await api.completeVisit(visitId, payload, onSyncUpdate);
+          const { data: compData, queued } = await api.completeVisit(visitId, payload, onSyncUpdate);
           clearVisitDraft(visitId);
           clearInterval(timerInterval);
           closeSheet();
@@ -283,17 +283,57 @@ export async function renderVisit({ headerEl, mainEl, bdm, visitId, onSyncUpdate
             }
           } catch {}
 
+          const trust = compData?.trust;
+          const warnFlags = (trust?.flags || []).filter((f) => f.severity === "warn" || f.severity === "high");
+          const flagsHtml = warnFlags.length
+            ? `<div class="card" style="margin-top:12px">
+                 <div style="font-weight:700;margin-bottom:6px">Add context for your manager (optional)</div>
+                 ${warnFlags
+                   .map(
+                     (f) => `
+                   <div style="padding:8px 0;border-top:1px solid var(--border)">
+                     <div class="badge badge-${f.severity === "high" ? "danger" : "warn"}">${esc(f.code.replace(/_/g, " "))}</div>
+                     <div class="muted" style="margin:4px 0">${esc(f.message)}</div>
+                     <div class="row" style="gap:6px">
+                       <input type="text" maxlength="200" class="input reason-input" data-code="${esc(f.code)}" placeholder="e.g. GPS weak inside mall…" value="${esc(f.bdm_reason || "")}" />
+                       <button type="button" class="btn-secondary btn-sm save-reason" data-code="${esc(f.code)}">Save</button>
+                     </div>
+                   </div>`
+                   )
+                   .join("")}
+               </div>`
+            : "";
+
           mainEl.innerHTML = `
             <div class="card">
               <div class="badge badge-ok" style="margin-bottom:8px">✓ ${queued ? "Saved offline (queued)" : "Visit completed"}</div>
               <h2 style="margin:0 0 6px">${esc(visit.outlet_name || visit.outlet_code)}</h2>
+              ${trust ? `<p style="margin:4px 0;font-weight:600">${esc(trust.headline)}</p>` : ""}
               <p class="muted">Outcome: ${esc(selectedOutcome.replace(/_/g, " "))}</p>
               <div style="margin-top:14px">
                 ${nextStopHtml}
                 <a href="#/beat" class="btn-secondary btn-block">Back to beat</a>
               </div>
             </div>
+            ${flagsHtml}
           `;
+
+          mainEl.querySelectorAll(".save-reason").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const code = btn.dataset.code;
+              const inp = mainEl.querySelector(`.reason-input[data-code="${code}"]`);
+              const val = (inp?.value || "").trim();
+              if (!val) return;
+              try {
+                await api.addFlagReason(visitId, code, val);
+                btn.textContent = "Saved ✓";
+                btn.disabled = true;
+                showToast("Reason saved");
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
           showToast(queued ? "Queued for sync" : "Visit saved");
         } catch (err) {
           submitBtn.disabled = false;

@@ -73,5 +73,10 @@ export const api = {
   checkin: (payload, onSyncUpdate) => postJsonOrQueue("/api/visits/checkin", payload, `checkin:${payload.id}`, onSyncUpdate),
   completeVisit: (visitId, payload, onSyncUpdate) =>
     postJsonOrQueue(`/api/visits/${encodeURIComponent(visitId)}/complete`, payload, `complete:${visitId}`, onSyncUpdate),
+  confirmOutlet: (visitId, confirmedOutletCode) =>
+    postJsonOrQueue(`/api/visits/${encodeURIComponent(visitId)}/confirm-outlet`, { confirmed_outlet_code: confirmedOutletCode }, `confirm:${visitId}`),
+  addFlagReason: (visitId, code, reason) =>
+    postJsonOrQueue(`/api/visits/${encodeURIComponent(visitId)}/flags/${encodeURIComponent(code)}/reason`, { reason }, `reason:${visitId}:${code}`),
+  getVisitTrust: (visitId) => fetchJson(`/api/visits/${encodeURIComponent(visitId)}/trust`),
   pendingCount: () => readQueue().length,
 };

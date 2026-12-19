@@ -11,9 +11,10 @@ from fastapi import APIRouter, Depends, Query
 
 from src.api.db import get_as_of_date, get_checkin_radius_m, to_iso_utc, to_ist_iso
 from src.api.deps import ApiError, get_clock, get_conn
-from src.api.schemas import CheckinRequest, CompleteVisitRequest, VisitOutcome
+from src.api.schemas import CheckinRequest, CompleteVisitRequest, ConfirmOutletRequest, FlagReasonRequest, VisitOutcome
 from src.cleaning import haversine_m
 from src.domain.checklists import load_checklist_templates
+from src.domain.trust import evaluate_visit_trust, persist_visit_trust
 
 router = APIRouter(prefix="/api/visits", tags=["visits"])
 
@@ -216,11 +217,15 @@ def checkin_visit(
     conn.commit()
 
     created = conn.execute("SELECT * FROM app_visits WHERE id = ?", (body.id,)).fetchone()
+    trust_res = evaluate_visit_trust(conn, body.id, now_utc=now, radius_m=radius_m)
+    persist_visit_trust(conn, trust_res)
+
     resp = _serialize_visit(created)
     resp["idempotent_replay"] = False
     resp["nearby_neighbours"] = _get_nearby_candidates(
         conn, body.outlet_code, body.lat if has_client_gps else None, body.lon if has_client_gps else None
     )
+    resp["trust"] = trust_res
     return resp
 
 
@@ -289,11 +294,30 @@ def complete_visit(
 
     is_attempt = int(body.outcome in (VisitOutcome.shop_closed, VisitOutcome.owner_unavailable))
 
+    moved_m: float | None = None
+    if (
+        body.lat is not None
+        and body.lon is not None
+        and visit["checkin_lat"] is not None
+        and visit["checkin_lon"] is not None
+    ):
+        moved_m = round(
+            haversine_m(
+                float(visit["checkin_lat"]),
+                float(visit["checkin_lon"]),
+                float(body.lat),
+                float(body.lon),
+            ),
+            2,
+        )
+
     conn.execute(
         """
         UPDATE app_visits
         SET completed_at = ?, duration_seconds = ?, outcome = ?, is_attempt = ?,
-            next_order_units = ?, next_order_value = ?, follow_up_date = ?, notes = ?
+            next_order_units = ?, next_order_value = ?, follow_up_date = ?, notes = ?,
+            complete_lat = ?, complete_lon = ?, complete_accuracy_m = ?,
+            distance_moved_during_visit_m = ?
         WHERE id = ?
         """,
         (
@@ -305,6 +329,10 @@ def complete_visit(
             body.next_order_value,
             body.follow_up_date,
             body.notes,
+            body.lat,
+            body.lon,
+            body.accuracy_m,
+            moved_m,
             visit_id,
         ),
     )
@@ -319,10 +347,15 @@ def complete_visit(
         )
     conn.commit()
 
+    trust_res = evaluate_visit_trust(conn, visit_id, now_utc=now, radius_m=get_checkin_radius_m())
+    persist_visit_trust(conn, trust_res)
+
     updated = conn.execute("SELECT * FROM app_visits WHERE id = ?", (visit_id,)).fetchone()
     resp = _serialize_visit(updated)
     resp["idempotent_replay"] = False
+    resp["distance_moved_during_visit_m"] = moved_m
     resp["responses"] = [{"item_id": ans.item_id, "value": ans.value} for ans in body.responses]
+    resp["trust"] = trust_res
     return resp
 
 
@@ -337,9 +370,10 @@ def list_visits(
     ref_date = date or get_as_of_date()
     rows = conn.execute(
         """
-        SELECT v.*, o.outlet_name
+        SELECT v.*, o.outlet_name, t.location_status, t.conversation_status, t.trust_score, t.headline
         FROM app_visits v
         JOIN outlets o ON o.outlet_code = v.outlet_code
+        LEFT JOIN visit_trust t ON t.visit_id = v.id
         WHERE v.bdm_code = ? AND substr(v.checkin_at, 1, 10) = ?
         ORDER BY v.checkin_at DESC
         LIMIT ?
@@ -351,9 +385,141 @@ def list_visits(
     for r in rows:
         item = _serialize_visit(r)
         item["outlet_name"] = r["outlet_name"]
+        item["location_status"] = r["location_status"]
+        item["conversation_status"] = r["conversation_status"]
+        item["trust_score"] = r["trust_score"]
+        item["headline"] = r["headline"]
+        needs_reason = conn.execute(
+            "SELECT COUNT(*) FROM visit_flags WHERE visit_id = ? AND severity IN ('warn', 'high') AND bdm_reason IS NULL",
+            (r["id"],),
+        ).fetchone()[0]
+        item["needs_reason_count"] = int(needs_reason)
         visits_out.append(item)
 
     return {"bdm_code": bdm_code, "date": ref_date, "visits": visits_out}
+
+
+@router.get("/{visit_id}/trust")
+def get_visit_trust(
+    visit_id: str,
+    conn: sqlite3.Connection = Depends(get_conn),
+    now: datetime = Depends(get_clock),
+) -> dict[str, Any]:
+    """Return persisted trust verdict and flags for a visit."""
+    v = conn.execute("SELECT id FROM app_visits WHERE id = ?", (visit_id,)).fetchone()
+    if v is None:
+        raise ApiError(404, "visit_not_found", f"Unknown visit_id: {visit_id}")
+
+    t = conn.execute("SELECT * FROM visit_trust WHERE visit_id = ?", (visit_id,)).fetchone()
+    if t is None:
+        res = evaluate_visit_trust(conn, visit_id, now_utc=now, radius_m=get_checkin_radius_m())
+        persist_visit_trust(conn, res)
+        return res
+
+    flag_rows = conn.execute(
+        "SELECT * FROM visit_flags WHERE visit_id = ? ORDER BY code",
+        (visit_id,),
+    ).fetchall()
+    return {
+        "visit_id": visit_id,
+        "effective_outlet_code": t["effective_outlet_code"],
+        "location_status": t["location_status"],
+        "conversation_status": t["conversation_status"],
+        "trust_score": t["trust_score"],
+        "headline": t["headline"],
+        "computed_at": t["computed_at"],
+        "flags": [
+            {
+                "code": fr["code"],
+                "severity": fr["severity"],
+                "message": fr["message"],
+                "evidence": json.loads(fr["evidence_json"]),
+                "bdm_reason": fr["bdm_reason"],
+                "reason_added_at": fr["reason_added_at"],
+            }
+            for fr in flag_rows
+        ],
+    }
+
+
+@router.post("/{visit_id}/flags/{code}/reason")
+def add_flag_reason(
+    visit_id: str,
+    code: str,
+    body: FlagReasonRequest,
+    conn: sqlite3.Connection = Depends(get_conn),
+    now: datetime = Depends(get_clock),
+) -> dict[str, Any]:
+    """Allow a BDM to attach a short explanation (max 200 chars) to a visit flag."""
+    flag = conn.execute(
+        "SELECT * FROM visit_flags WHERE visit_id = ? AND code = ?",
+        (visit_id, code),
+    ).fetchone()
+    if flag is None:
+        raise ApiError(404, "flag_not_found", f"Flag {code!r} not found on visit {visit_id!r}.")
+
+    now_iso = to_iso_utc(now)
+    reason_clean = body.reason.strip()
+    conn.execute(
+        "UPDATE visit_flags SET bdm_reason = ?, reason_added_at = ? WHERE visit_id = ? AND code = ?",
+        (reason_clean, now_iso, visit_id, code),
+    )
+    conn.commit()
+    return {
+        "visit_id": visit_id,
+        "code": code,
+        "bdm_reason": reason_clean,
+        "reason_added_at": now_iso,
+    }
+
+
+@router.post("/{visit_id}/confirm-outlet")
+def confirm_visit_outlet(
+    visit_id: str,
+    body: ConfirmOutletRequest,
+    conn: sqlite3.Connection = Depends(get_conn),
+    now: datetime = Depends(get_clock),
+) -> dict[str, Any]:
+    """Confirm which shop the BDM is standing in for an ambiguous/neighbour check-in."""
+    visit = conn.execute("SELECT * FROM app_visits WHERE id = ?", (visit_id,)).fetchone()
+    if visit is None:
+        raise ApiError(404, "visit_not_found", f"Unknown visit_id: {visit_id}")
+
+    outlet = conn.execute(
+        "SELECT outlet_code, latitude, longitude, has_gps FROM outlets WHERE outlet_code = ?",
+        (body.confirmed_outlet_code,),
+    ).fetchone()
+    if outlet is None:
+        raise ApiError(404, "outlet_not_found", f"Unknown outlet_code: {body.confirmed_outlet_code}")
+
+    dist_m = visit["distance_to_outlet_m"]
+    if visit["checkin_lat"] is not None and visit["checkin_lon"] is not None and outlet["has_gps"]:
+        dist_m = round(
+            haversine_m(
+                float(visit["checkin_lat"]),
+                float(visit["checkin_lon"]),
+                float(outlet["latitude"]),
+                float(outlet["longitude"]),
+            ),
+            2,
+        )
+
+    conn.execute(
+        """
+        UPDATE app_visits
+        SET confirmed_outlet_code = ?, neighbour_confirmed = 1, distance_to_outlet_m = ?
+        WHERE id = ?
+        """,
+        (body.confirmed_outlet_code, dist_m, visit_id),
+    )
+    conn.commit()
+
+    trust_res = evaluate_visit_trust(conn, visit_id, now_utc=now, radius_m=get_checkin_radius_m())
+    persist_visit_trust(conn, trust_res)
+    updated = conn.execute("SELECT * FROM app_visits WHERE id = ?", (visit_id,)).fetchone()
+    resp = _serialize_visit(updated)
+    resp["trust"] = trust_res
+    return resp
 
 
 @router.get("/{visit_id}")

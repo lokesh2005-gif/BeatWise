@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f5c4d" />
+  <title>BeatWise — Manager View</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <style>
+    .mgr-shell { max-width: 1120px; margin: 0 auto; padding: 16px; }
+    .mgr-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 860px) { .mgr-grid { grid-template-columns: 2fr 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: var(--surface-alt); }
+  </style>
+</head>
+<body>
+  <div id="mgr-demo-banner" class="demo-banner" hidden>
+    DEMO DATA: includes generated demo visits (not real field data)
+  </div>
+  <div class="mgr-shell">
+    <header class="row wrap" style="margin-bottom:16px">
+      <div>
+        <h1 style="margin:0;font-size:22px">BeatWise Manager Overview</h1>
+        <div class="muted">Read-only trust &amp; time-allocation summary · Demo: no login</div>
+      </div>
+      <a href="/#/beat" class="btn-secondary btn-sm">BDM App</a>
+    </header>
+    <div id="mgr-root" class="mgr-grid">
+      <div class="card"><div class="skeleton"></div></div>
+    </div>
+  </div>
+  <script type="module" src="/js/manager/app.js"></script>
+</body>
+</html>

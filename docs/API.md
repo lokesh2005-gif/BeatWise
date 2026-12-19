@@ -62,3 +62,18 @@ curl -s -X POST "http://localhost:8000/api/visits/11111111-1111-4111-8111-111111
 # 5. View BDM day summary
 curl -s "http://localhost:8000/api/bdms/BDM002/day-summary"
 ```
+
+
+## Phase 5 Additions (Trust & Manager Endpoints)
+
+- `POST /api/visits/checkin` and `POST /api/visits/{visit_id}/complete` now include a `trust` object (`location_status`, `conversation_status`, `trust_score`, `headline`, `flags`).
+- `POST /api/visits/{visit_id}/complete` accepts optional `lat`, `lon`, `accuracy_m` and computes `distance_moved_during_visit_m`.
+- `POST /api/visits/{visit_id}/confirm-outlet` confirms `confirmed_outlet_code` (`neighbour_confirmed = 1`) and recomputes trust.
+- `POST /api/visits/{visit_id}/flags/{code}/reason` attaches a BDM explanation (max 200 chars) to a flag.
+- `GET /api/visits/{visit_id}/trust` returns persisted trust verdict and flags.
+- Read-only manager endpoints:
+  - `GET /api/manager/trust-summary?start=&end=`
+  - `GET /api/manager/time-allocation`
+  - `GET /api/manager/neighbour-clusters`
+  - `GET /api/manager/master-data-fixes`
+  - `GET /api/manager/bdms/{bdm_code}/visits?start=&end=`

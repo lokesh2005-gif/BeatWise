@@ -80,4 +80,15 @@ class CompleteVisitRequest(BaseModel):
     next_order_value: int | None = Field(default=None, ge=0)
     follow_up_date: str | None = None
     notes: str | None = None
+    lat: float | None = Field(default=None, ge=-90.0, le=90.0)
+    lon: float | None = Field(default=None, ge=-180.0, le=180.0)
+    accuracy_m: float | None = Field(default=None, ge=0.0)
     responses: list[ChecklistAnswerIn] = Field(default_factory=list)
+
+
+class FlagReasonRequest(BaseModel):
+    reason: str = Field(..., min_length=1, max_length=200)
+
+
+class ConfirmOutletRequest(BaseModel):
+    confirmed_outlet_code: str = Field(..., min_length=1)

@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from src.api.db import get_as_of_date, get_db_path, open_connection, run_migrations
 from src.api.deps import ApiError, get_conn
-from src.api.routers import bdms, outlets, visits
+from src.api.routers import bdms, manager, outlets, visits
 
 logger = logging.getLogger("beatwise.api")
 if not logger.handlers:
@@ -125,6 +125,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     application.include_router(bdms.router)
     application.include_router(outlets.router)
     application.include_router(visits.router)
+    application.include_router(manager.router)
 
     static_dir = Path(__file__).resolve().parents[2] / "static"
     if static_dir.exists():

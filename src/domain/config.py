@@ -44,6 +44,23 @@ class BeatConfig:
     penalty_recent_effective: float = 40.0
     penalty_dormant_inactive: float = 20.0
 
+    # Trust & verification thresholds (Phase 5)
+    checkin_radius_m: float = 150.0
+    max_gps_accuracy_m: float = 100.0
+    neighbour_ambiguity_radius_m: float = 50.0
+    min_conversation_seconds: int = 180
+    very_short_conversation_seconds: int = 60
+    max_travel_speed_kmh: float = 80.0
+    impossible_jump_minutes: int = 3
+    impossible_jump_meters: float = 500.0
+    repeated_coords_min_distance_m: float = 200.0
+    odd_hour_start: int = 8
+    odd_hour_end: int = 20
+    attempt_pattern_count: int = 3
+    attempt_pattern_days: int = 30
+    open_visit_stale_hours: float = 4.0
+    min_sample_for_pct: int = 20
+
     def with_overrides(self, **kwargs) -> "BeatConfig":
         """Return a new BeatConfig with the specified fields overridden."""
         return replace(self, **kwargs)

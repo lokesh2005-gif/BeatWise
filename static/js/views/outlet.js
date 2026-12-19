@@ -5,6 +5,7 @@ import {
   formatDayShort,
   formatInrFull,
   formatInrShort,
+  formatLocationVerdict,
   renderSparklineSvg,
 } from "../format.js";
 import { getDevicePosition } from "../geo.js";
@@ -229,22 +230,27 @@ function openCheckinSheet({ bdm, outletCode, outletName, beatStop, neighbours, o
       }
 
       const nbList = data.nearby_neighbours || [];
-      const msg = gpsMessage(data);
+      const locStatus = data.trust?.location_status || data.gps_status;
+      const verdict = formatLocationVerdict(locStatus, data.distance_to_outlet_m);
 
       if (nbList.length > 0) {
         const options = [
           { code: outletCode, name: outletName, dist: data.distance_to_outlet_m },
           ...nbList.map((n) => ({ code: n.outlet_code, name: n.name, dist: n.distance_m })),
         ];
+        const reqNote =
+          locStatus === "verified_ambiguous"
+            ? "Nearby shops share this location — tell us which one you are in to mark it verified."
+            : "Which shop are you in?";
         statusEl.innerHTML = `
-          <div class="chip-warn">${esc(msg)}</div>
-          <div style="font-weight:700;margin-top:6px">Which shop are you in?</div>
+          <div class="badge badge-${verdict.tone}" style="padding:8px 12px;border-radius:8px">${esc(verdict.label)}</div>
+          <div style="font-weight:700;margin-top:6px">${esc(reqNote)}</div>
           <div class="stack">
             ${options
               .map(
                 (o, idx) => `
               <label class="radio-card">
-                <input type="radio" name="confirmed_shop" value="${esc(o.code)}" ${idx === 0 && data.distance_to_outlet_m != null && data.distance_to_outlet_m < 50 ? "checked" : ""} />
+                <input type="radio" name="confirmed_shop" value="${esc(o.code)}" ${idx === 0 && locStatus !== "verified_ambiguous" ? "checked" : ""} />
                 <div>
                   <div style="font-weight:700">${esc(o.name)}</div>
                   <div class="muted">${esc(o.code)}${o.dist != null ? ` · ${Math.round(o.dist)} m` : ""}</div>
@@ -253,15 +259,24 @@ function openCheckinSheet({ bdm, outletCode, outletName, beatStop, neighbours, o
               )
               .join("")}
           </div>
-          <button type="button" class="btn btn-block" id="btn-confirm-shop">Start visit</button>
+          <button type="button" class="btn btn-block" id="btn-confirm-shop">Confirm shop &amp; start visit</button>
         `;
-        body.querySelector("#btn-confirm-shop").addEventListener("click", () => {
+        body.querySelector("#btn-confirm-shop").addEventListener("click", async () => {
+          const picked = body.querySelector("input[name='confirmed_shop']:checked")?.value;
+          if (!picked) {
+            showToast("Please select which shop you are in");
+            return;
+          }
+          try {
+            await api.confirmOutlet(data.id, picked);
+          } catch {}
           closeSheet();
           navigate(`#/visit/${data.id}`);
         });
       } else {
         statusEl.innerHTML = `
-          <div class="badge badge-${data.gps_status === "ok" ? "ok" : "warn"}" style="padding:8px 12px;border-radius:8px">${esc(msg)}</div>
+          <div class="badge badge-${verdict.tone}" style="padding:8px 12px;border-radius:8px">${esc(verdict.label)}</div>
+          <p class="muted" style="margin:4px 0">${esc(verdict.detail)}</p>
           <button type="button" class="btn btn-block" id="btn-go-visit">Start visit</button>
         `;
         body.querySelector("#btn-go-visit").addEventListener("click", () => {

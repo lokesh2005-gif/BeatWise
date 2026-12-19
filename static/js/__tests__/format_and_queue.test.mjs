@@ -7,7 +7,9 @@ import {
   formatDayShort,
   formatInrFull,
   formatInrShort,
+  formatLocationVerdict,
   formatMonthShort,
+  formatSamplePct,
   renderSparklineSvg,
 } from "../format.js";
 import { computeBackoffMs, enqueueItem, flushQueue, readQueue } from "../queue.js";
@@ -83,4 +85,12 @@ test("queue deduplicates by id and flushes idempotently on recovery", async () =
   assert.equal(res2.sent, 1);
   assert.equal(res2.remaining, 0);
   assert.ok(computeBackoffMs(2) > computeBackoffMs(0));
+});
+
+test("formatLocationVerdict and formatSamplePct handle all trust states and small samples", () => {
+  assert.equal(formatLocationVerdict("verified", 18).label, "Location verified");
+  assert.equal(formatLocationVerdict("verified_ambiguous", 5).tone, "warn");
+  assert.equal(formatLocationVerdict("unverified_no_gps_on_file", null).tone, "neutral");
+  assert.equal(formatSamplePct(50.0, 12, 20), "Not enough data yet (n=12)");
+  assert.equal(formatSamplePct(50.0, 25, 20), "50.0% (n=25)");
 });

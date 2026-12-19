@@ -100,8 +100,47 @@ def run_migrations(conn: sqlite3.Connection) -> None:
             ON app_visits(bdm_code, checkin_at);
         CREATE INDEX IF NOT EXISTS idx_app_visits_outlet
             ON app_visits(outlet_code);
+
+        CREATE TABLE IF NOT EXISTS visit_trust (
+            visit_id TEXT PRIMARY KEY,
+            effective_outlet_code TEXT NOT NULL,
+            location_status TEXT NOT NULL,
+            conversation_status TEXT NOT NULL,
+            trust_score INTEGER NOT NULL,
+            headline TEXT NOT NULL,
+            computed_at TEXT NOT NULL,
+            FOREIGN KEY (visit_id) REFERENCES app_visits(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS visit_flags (
+            visit_id TEXT NOT NULL,
+            code TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            message TEXT NOT NULL,
+            evidence_json TEXT NOT NULL,
+            bdm_reason TEXT,
+            reason_added_at TEXT,
+            PRIMARY KEY (visit_id, code),
+            FOREIGN KEY (visit_id) REFERENCES app_visits(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_visit_flags_code
+            ON visit_flags(code);
         """
     )
+
+    existing_cols = {
+        r[1] for r in conn.execute("PRAGMA table_info(app_visits)").fetchall()
+    }
+    for col_name, col_type in (
+        ("complete_lat", "REAL"),
+        ("complete_lon", "REAL"),
+        ("complete_accuracy_m", "REAL"),
+        ("distance_moved_during_visit_m", "REAL"),
+    ):
+        if col_name not in existing_cols:
+            conn.execute(f"ALTER TABLE app_visits ADD COLUMN {col_name} {col_type}")
+
     conn.commit()
 
 

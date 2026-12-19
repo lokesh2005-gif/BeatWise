@@ -46,3 +46,18 @@
 27. **No authentication**: Profile selection is stored in `localStorage` (`beatwise.bdm`) with a `"Demo: no login"` note and a `"Switch"` link in the header.
 28. **Offline resilience without a service worker**: Writes (`checkin`, `complete`) are queued in `localStorage` (`beatwise.queue`) on network/5xx failure and replayed idempotently with exponential backoff and `online` event listeners. Reads (`bdms`, `beat`, `outlet`, `summary`) cache their last successful response in `localStorage` and display `"Showing saved copy (offline)"` when unreachable.
 29. **Demo location tool (`?demo=1`)**: Strictly for laptop/video demonstration; when active, a persistent `"Demo location mode active — not real GPS"` banner is shown so simulated coordinates are never mistaken for real field GPS.
+
+
+## Phase 5: Visit Trust, Flags & Manager View Assumptions
+
+30. **Trust thresholds (in `src/domain/config.py`)**:
+    - `checkin_radius_m = 150 m`, `max_gps_accuracy_m = 100 m`, `neighbour_ambiguity_radius_m = 50 m`.
+    - `min_conversation_seconds = 180 s` (3 min), `very_short_conversation_seconds = 60 s` (1 min).
+    - `max_travel_speed_kmh = 80 km/h`, or `< 3 min` and `> 500 m` between different outlets (`impossible_travel`).
+    - `repeated_coords_min_distance_m = 200 m` (5-decimal coordinate match across distant outlets).
+    - `odd_hour_start = 8`, `odd_hour_end = 20` evaluated in `Asia/Kolkata` (`IST`), not UTC.
+    - `attempt_pattern_count = 3` within `attempt_pattern_days = 30` across both `app_visits` and historical `visits`.
+    - `open_visit_stale_hours = 4.0` hours.
+31. **What "Location verified" does NOT prove**: It only means the phone reported a position within 150 m with accuracy ≤ 100 m (and neighbour confirmation if within 50 m). It does **not** prove against a deliberately spoofed GPS, shared devices, or another person carrying the phone.
+32. **Flags never block**: All check-ins and completions succeed regardless of GPS signal, distance, or timing; flags only grade and invite a short BDM explanation.
+33. **Thin manager view & demo seed data**: `/manager.html` is intentionally read-only and minimal (answering only who is visited, time allocation, neighbour clusters, and master data fixes). `scripts/seed_demo_visits.py` generates deterministic `source='demo_seed'` rows for demonstration, clearly marked with a `DEMO DATA` banner, and `scripts/clear_demo_visits.py` removes only `demo_seed` rows.
